@@ -58,8 +58,8 @@ public class AlerteCapteurControllerTest
                 Id = alerteCapteur.Id,
                 IdCapteur = alerteCapteur.IdCapteur,
                 IsEnable = alerteCapteur.IsEnable,
-                MaxValue = (short)(alerteCapteur.MaxValue * 10),
-                MinValue = (short)(alerteCapteur.MinValue * 10),
+                MaxValue = alerteCapteur.MaxValue * 10,
+                MinValue = alerteCapteur.MinValue * 10,
                 Nom = alerteCapteur.Nom
             },
             System.Threading.CancellationToken.None);
