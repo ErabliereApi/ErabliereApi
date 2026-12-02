@@ -1,0 +1,5 @@
+# Certificat de développement local : généré par generer-certificat.ps1, jamais commité.
+*.key
+*.crt
+*.pem
+*.pfx

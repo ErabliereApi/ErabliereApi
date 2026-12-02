@@ -48,15 +48,15 @@
     "@cypress/schematic": "^5.0.0",
     "@types/geojson": "^7946.0.16",
     "@types/node": "26.1.2",
-    "@typescript-eslint/eslint-plugin": "8.65.0",
-    "@typescript-eslint/parser": "8.65.0",
+    "@typescript-eslint/eslint-plugin": "8.74.0",
+    "@typescript-eslint/parser": "8.74.0",
     "angular-eslint": "^22.6.0",
     "babel-loader": "10.1.1",
     "cypress": "15.19.0",
     "eslint": "9.39.4",
     "ts-node": "~10.9.2",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.65.0"
+    "typescript-eslint": "^8.74.0"
   },
   "readme": "README.md",
   "_id": "erabliere-iu@3.0.0"

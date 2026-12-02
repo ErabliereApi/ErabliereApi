@@ -19,7 +19,7 @@ There is **no unit-test runner** (no Karma/Jasmine test target). All automated t
 
 ### Local HTTPS cert
 
-`ng serve` is configured (`angular.json`) to use `localconfig/localhost.crt` and `localconfig/localhost.key`. These must exist locally. Requires Node 26 for Angular 22 compatibility.
+`ng serve` is configured (`angular.json`) to use `localconfig/localhost.crt` and `localconfig/localhost.key`. These are **not in git** (a private key must never be committed): generate them once per machine with `.\localconfig\generer-certificat.ps1`, which exports the trusted .NET dev certificate (`dotnet dev-certs https`) as PEM. Requires Node 26 for Angular 22 compatibility.
 
 ## Runtime configuration (important)
 
