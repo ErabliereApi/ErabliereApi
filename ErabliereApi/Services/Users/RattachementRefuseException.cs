@@ -1,7 +1,7 @@
 namespace ErabliereApi.Services.Users;
 
 /// <summary>
-/// Le Customer existant n'a pas pu être rattaché à l'utilisateur authentifié
+/// Aucun Customer n'a pu être rattaché à l'utilisateur authentifié, ni créé pour lui
 /// </summary>
 public class RattachementRefuseException : Exception
 {

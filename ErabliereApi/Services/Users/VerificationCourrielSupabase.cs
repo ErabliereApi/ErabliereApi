@@ -32,7 +32,7 @@ public class VerificationCourrielSupabase
 
     /// <summary>
     /// Lève une exception si les courriels sont confirmés automatiquement, ou si le réglage
-    /// ne peut pas être lu : dans le doute, le rattachement est refusé.
+    /// ne peut pas être lu : dans le doute, le rattachement ou la création est refusé.
     /// </summary>
     /// <exception cref="RattachementRefuseException"></exception>
     public async Task ExigerConfirmationAsync(CancellationToken token)
@@ -54,20 +54,20 @@ public class VerificationCourrielSupabase
         }
         catch (Exception ex) when (!token.IsCancellationRequested)
         {
-            _logger.LogError(ex, "Impossible de vérifier que Supabase exige la confirmation des courriels. Le rattachement est refusé.");
+            _logger.LogError(ex, "Impossible de vérifier que Supabase exige la confirmation des courriels. Le rattachement et la création de comptes sont refusés.");
 
             throw new RattachementRefuseException(
                 StatusCodes.Status503ServiceUnavailable,
-                "Le compte existant ne peut pas être vérifié pour le moment. Réessayez plus tard.");
+                "Ce courriel ne peut pas être vérifié pour le moment. Réessayez plus tard.");
         }
 
         if (confirmationAutomatique)
         {
-            _logger.LogCritical("« Confirm email » est désactivé dans le projet Supabase. Le rattachement aux comptes existants est refusé.");
+            _logger.LogCritical("« Confirm email » est désactivé dans le projet Supabase. Le rattachement et la création de comptes sont refusés. Activez le réglage, puis supprimez les comptes Supabase créés pendant qu'il était désactivé : ils restent confirmés.");
 
             throw new RattachementRefuseException(
                 StatusCodes.Status403Forbidden,
-                "Un compte existe déjà pour ce courriel et ne peut pas être rattaché. Contactez l'administrateur.");
+                "Ce courriel ne peut pas être vérifié. Contactez l'administrateur.");
         }
     }
 }

@@ -301,15 +301,17 @@ public class EnsureCustomerExist : IMiddleware
             await dbContext.Customers.FirstOrDefaultAsync(c => c.UniqueName.ToLower() == courriel, context.RequestAborted) ??
             await dbContext.Customers.FirstOrDefaultAsync(c => c.Email.ToLower() == courriel, context.RequestAborted);
 
-        if (customer == null)
-        {
-            return;
-        }
-
-        if (!customer.AccountType.Contains(FournisseurAuthentificationExtension.Supabase, StringComparison.OrdinalIgnoreCase))
+        // Vérifié aussi avant une création : un Customer créé avec le courriel d'un autre
+        // recevrait plus tard les accès donnés à ce courriel.
+        if (customer == null || !customer.AccountType.Contains(FournisseurAuthentificationExtension.Supabase, StringComparison.OrdinalIgnoreCase))
         {
             await context.RequestServices.GetRequiredService<VerificationCourrielSupabase>()
                 .ExigerConfirmationAsync(context.RequestAborted);
+        }
+
+        if (customer == null)
+        {
+            return;
         }
 
         var ancienUniqueName = customer.UniqueName;

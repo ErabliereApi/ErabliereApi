@@ -36,7 +36,7 @@ The Supabase project must be set up accordingly:
   carries it. The token has no trustworthy claim saying the email was confirmed
   (`user_metadata.email_verified` is user-editable). With the setting off, anyone could sign up with
   someone else's email and reach their érablières. Before linking an existing `Customer` for the first
-  time, the API therefore reads `mailer_autoconfirm` from `<Supabase:Url>/auth/v1/settings`: it answers
+  time, or creating a new one, the API therefore reads `mailer_autoconfirm` from `<Supabase:Url>/auth/v1/settings`: it answers
   403 if emails are auto-confirmed, 503 if the setting cannot be read. This only sees the *current*
   setting: accounts created while it was off stay confirmed. Turn it on first, then delete those accounts,
   and only then switch the API to `AUTH_PROVIDER=Supabase`.

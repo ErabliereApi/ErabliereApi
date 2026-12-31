@@ -224,6 +224,26 @@ public class SupabaseAuthTest : IClassFixture<SupabaseApplicationFactory<Startup
     }
 
     [Fact]
+    public async Task ConfirmationDuCourrielDesactivee_RefuseLaCreation()
+    {
+        var courriel = NouveauCourriel();
+
+        try
+        {
+            _factory.Settings.Reponse = """{"mailer_autoconfirm":true}""";
+
+            var response = await EnvoyerAsync(HttpMethod.Get, RouteProtegee, _factory.CreerJeton(courriel));
+
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+            Assert.Null(await LireCustomerAsync(c => c.Email == courriel));
+        }
+        finally
+        {
+            _factory.Settings.Reponse = SupabaseApplicationFactory<Startup>.SettingsHandler.ConfirmationExigee;
+        }
+    }
+
+    [Fact]
     public async Task CustomerEnCacheAvantSupabase_EstRattache()
     {
         var courriel = NouveauCourriel();
