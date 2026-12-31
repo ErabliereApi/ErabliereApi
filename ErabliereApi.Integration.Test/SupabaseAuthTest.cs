@@ -154,6 +154,8 @@ public class SupabaseAuthTest : IClassFixture<SupabaseApplicationFactory<Startup
         var sansRole = await EnvoyerAsync(HttpMethod.Get, route, _factory.CreerJeton(NouveauCourriel()));
 
         Assert.Equal(HttpStatusCode.OK, avecRole.StatusCode);
+        // Un 200 en html viendrait du repli vers l'application Angular, pas du contrôleur
+        Assert.Equal("application/json", avecRole.Content.Headers.ContentType?.MediaType);
         Assert.Equal(HttpStatusCode.Forbidden, sansRole.StatusCode);
     }
 

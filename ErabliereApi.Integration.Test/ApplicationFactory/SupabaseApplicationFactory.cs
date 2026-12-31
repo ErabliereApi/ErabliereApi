@@ -1,8 +1,10 @@
 using ErabliereApi.Extensions;
+using ErabliereApi.Services.AI;
 using ErabliereApi.Services.Users;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using System;
@@ -47,7 +49,10 @@ public class SupabaseApplicationFactory<TStartup> : ErabliereApiApplicationFacto
             { "AUTH_PROVIDER", "Supabase" },
             // La barre oblique finale ne doit pas se retrouver dans l'émetteur
             { "Supabase:Url", SupabaseUrl + "/" },
-            { "Supabase:PublishableKey", SettingsHandler.Cle }
+            { "Supabase:PublishableKey", SettingsHandler.Cle },
+            // Sans clé de fournisseur, ErabliereAIController n'est pas enregistré et sa route
+            // retourne index.html : le test dépendrait des secrets utilisateur de la machine.
+            { "AzureOpenAIUri", "https://exemple.invalid/openai" }
         };
 
         builder.UseConfiguration(new ConfigurationBuilder().AddInMemoryCollection(config).Build())
@@ -55,6 +60,9 @@ public class SupabaseApplicationFactory<TStartup> : ErabliereApiApplicationFacto
 
         builder.ConfigureServices(services =>
         {
+            services.RemoveAll<IAIService>();
+            services.AddSingleton<IAIService>(new ScriptedAIService());
+
             services.AddHttpClient(SupabaseAuthenticationExtension.JwksHttpClient)
                     .ConfigurePrimaryHttpMessageHandler(() => Jwks);
             services.AddHttpClient(VerificationCourrielSupabase.SettingsHttpClient)
