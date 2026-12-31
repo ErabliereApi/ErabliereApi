@@ -3,6 +3,13 @@
     <div id="connexion-erreur" class="alert alert-danger" role="alert">{{ erreur }}</div>
     <a class="btn btn-primary" routerLink="/connexion" i18n>Retour à la connexion</a>
 </main>
+} @else if (confirmationRequise) {
+<main class="container py-5 text-center">
+    <h1 class="h3 mb-3" i18n>Confirmer la connexion</h1>
+    <p i18n>Ce lien n'a pas été demandé dans ce navigateur. Continuez seulement si vous l'avez demandé vous-même.</p>
+    <button id="connexion-confirmer" type="button" class="btn btn-primary" (click)="terminerConnexion()" i18n>Continuer la connexion</button>
+    <p class="mt-3"><a routerLink="/" i18n>Annuler</a></p>
+</main>
 } @else {
 <div><p>Authentication en cours...</p></div>
 }

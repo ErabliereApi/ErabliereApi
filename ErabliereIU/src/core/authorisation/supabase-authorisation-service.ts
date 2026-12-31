@@ -10,6 +10,12 @@ import { IAuthorisationSerivce } from './iauthorisation-service';
 /** Clé du localStorage où la session est conservée. Aussi utilisée par cypress/support/commands.ts. */
 export const CLE_SESSION_SUPABASE = 'erabliereiu-supabase-auth';
 
+/** Moment de la dernière demande de lien faite dans ce navigateur. */
+const CLE_DEMANDE_LIEN = 'erabliereiu-supabase-demande-lien';
+
+/** Durée de validité par défaut d'un lien magique. */
+const DUREE_DEMANDE_MS = 3_600_000;
+
 /** Types de lien acceptés au retour d'un courriel. */
 const TYPES_LIEN = ['email', 'magiclink', 'signup', 'invite'];
 
@@ -55,6 +61,18 @@ export class SupabaseAuthorisationService implements IAuthorisationSerivce {
     if (error) {
       throw this.traduireErreur(error);
     }
+
+    localStorage.setItem(CLE_DEMANDE_LIEN, Date.now().toString());
+  }
+
+  /**
+   * Indique si le retour porte un lien que ce navigateur n'a pas demandé. L'accepter sans question
+   * permettrait à quelqu'un d'envoyer son propre lien pour connecter sa victime à un compte qu'il
+   * contrôle. `?code=` n'est pas concerné : PKCE exige déjà le navigateur de la demande.
+   */
+  lienAConfirmer(): boolean {
+    const demande = Number(localStorage.getItem(CLE_DEMANDE_LIEN) ?? 0);
+    return this.lireParametresRetour().has('token_hash') && Date.now() - demande > DUREE_DEMANDE_MS;
   }
 
   async connexionGoogle(): Promise<void> {
@@ -101,6 +119,7 @@ export class SupabaseAuthorisationService implements IAuthorisationSerivce {
     }
     else if (tokenHash && TYPES_LIEN.includes(type)) {
       const { data, error } = await client.auth.verifyOtp({ token_hash: tokenHash, type });
+      localStorage.removeItem(CLE_DEMANDE_LIEN);
       if (error) {
         throw this.traduireErreur(error);
       }
