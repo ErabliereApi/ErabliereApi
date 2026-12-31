@@ -10,7 +10,7 @@ import { IAuthorisationSerivce } from './iauthorisation-service';
 /** Clé du localStorage où la session est conservée. Aussi utilisée par cypress/support/commands.ts. */
 export const CLE_SESSION_SUPABASE = 'erabliereiu-supabase-auth';
 
-/** Moment de la dernière demande de lien faite dans ce navigateur. */
+/** Courriel et moment de la dernière demande de lien faite dans ce navigateur. */
 const CLE_DEMANDE_LIEN = 'erabliereiu-supabase-demande-lien';
 
 /** Durée de validité par défaut d'un lien magique. */
@@ -62,7 +62,7 @@ export class SupabaseAuthorisationService implements IAuthorisationSerivce {
       throw this.traduireErreur(error);
     }
 
-    localStorage.setItem(CLE_DEMANDE_LIEN, Date.now().toString());
+    localStorage.setItem(CLE_DEMANDE_LIEN, JSON.stringify({ courriel: courriel.toLowerCase(), date: Date.now() }));
   }
 
   /**
@@ -71,8 +71,7 @@ export class SupabaseAuthorisationService implements IAuthorisationSerivce {
    * contrôle. `?code=` n'est pas concerné : PKCE exige déjà le navigateur de la demande.
    */
   lienAConfirmer(): boolean {
-    const demande = Number(localStorage.getItem(CLE_DEMANDE_LIEN) ?? 0);
-    return this.lireParametresRetour().has('token_hash') && Date.now() - demande > DUREE_DEMANDE_MS;
+    return this.lireParametresRetour().has('token_hash') && this.lireCourrielDemande() == null;
   }
 
   async connexionGoogle(): Promise<void> {
@@ -118,19 +117,54 @@ export class SupabaseAuthorisationService implements IAuthorisationSerivce {
       this.appliquerSession(data.session);
     }
     else if (tokenHash && TYPES_LIEN.includes(type)) {
-      const { data, error } = await client.auth.verifyOtp({ token_hash: tokenHash, type });
-      localStorage.removeItem(CLE_DEMANDE_LIEN);
-      if (error) {
-        throw this.traduireErreur(error);
-      }
-      this.appliquerSession(data.session);
+      await this.echangerLien(client, tokenHash, type);
     }
 
     if (!await this.isLoggedIn()) {
       throw new ErreurConnexion(this.messagePourCode(null));
     }
 
+    localStorage.removeItem(CLE_DEMANDE_LIEN);
+
     return this.getUserInfo();
+  }
+
+  /**
+   * Échange le lien sur un client temporaire : la session en cours n'est remplacée qu'une fois
+   * établi que le lien appartient au compte demandé dans ce navigateur.
+   */
+  private async echangerLien(client: SupabaseClient, tokenHash: string, type: string): Promise<void> {
+    const courrielDemande = this.lireCourrielDemande();
+    const temporaire = await this.nouveauClient({ persistSession: false, autoRefreshToken: false, storageKey: CLE_SESSION_SUPABASE + '-lien' });
+    const { data, error } = await temporaire.auth.verifyOtp({ token_hash: tokenHash, type });
+
+    if (error) {
+      throw this.traduireErreur(error);
+    }
+    if (data.session == null) {
+      return;
+    }
+    if (courrielDemande != null && data.session.user.email?.toLowerCase() !== courrielDemande) {
+      await temporaire.auth.signOut({ scope: 'local' });
+      throw new ErreurConnexion("Ce lien appartient à un autre compte que celui demandé. Demandez un nouveau lien.");
+    }
+
+    const { data: definitive, error: erreurSession } = await client.auth.setSession(data.session);
+    if (erreurSession) {
+      throw this.traduireErreur(erreurSession);
+    }
+    this.appliquerSession(definitive.session);
+  }
+
+  /** Courriel de la demande en cours dans ce navigateur, ou null s'il n'y en a pas de récente. */
+  private lireCourrielDemande(): string | null {
+    try {
+      const demande = JSON.parse(localStorage.getItem(CLE_DEMANDE_LIEN) ?? 'null');
+      return demande != null && Date.now() - demande.date < DUREE_DEMANDE_MS ? demande.courriel ?? null : null;
+    }
+    catch {
+      return null;
+    }
   }
 
   logout(): void {
@@ -144,6 +178,7 @@ export class SupabaseAuthorisationService implements IAuthorisationSerivce {
     if (error) {
       console.error('Erreur lors de la déconnexion', error.code ?? error.name);
     }
+    localStorage.removeItem(CLE_DEMANDE_LIEN);
     this.appliquerSession(null);
     return new AuthResponse();
   }
@@ -191,7 +226,7 @@ export class SupabaseAuthorisationService implements IAuthorisationSerivce {
     return this._client;
   }
 
-  private async creerClient(): Promise<SupabaseClient> {
+  private async nouveauClient(options: { persistSession: boolean, autoRefreshToken: boolean, storageKey: string }): Promise<SupabaseClient> {
     const { supabaseUrl, supabaseAnonKey } = this._environmentService;
 
     if (!supabaseUrl || !supabaseAnonKey) {
@@ -200,17 +235,19 @@ export class SupabaseAuthorisationService implements IAuthorisationSerivce {
 
     const { createClient } = await import('@supabase/supabase-js');
 
-    const client = createClient(supabaseUrl, supabaseAnonKey, {
+    return createClient(supabaseUrl, supabaseAnonKey, {
       auth: {
         // Le défaut de supabase-js, « implicit », place les jetons dans l'url.
         flowType: 'pkce',
         // Le retour est traité par completeLogin, qui peut alors expliquer une erreur.
         detectSessionInUrl: false,
-        persistSession: true,
-        autoRefreshToken: true,
-        storageKey: CLE_SESSION_SUPABASE
+        ...options
       }
     });
+  }
+
+  private async creerClient(): Promise<SupabaseClient> {
+    const client = await this.nouveauClient({ persistSession: true, autoRefreshToken: true, storageKey: CLE_SESSION_SUPABASE });
 
     const { data } = await client.auth.getSession();
     this._session = data.session;
