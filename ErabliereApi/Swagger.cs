@@ -23,6 +23,11 @@ public static class Swagger
     public const string OIDC_SCOPES = "OIDC_SCOPES";
 
     /// <summary>
+    /// Nom du schéma de sécurité utilisé en mode Supabase
+    /// </summary>
+    public const string SchemaBearer = "Bearer";
+
+    /// <summary>
     /// Ajout de swagger
     /// </summary>
     /// <returns></returns>
@@ -54,7 +59,22 @@ public static class Swagger
                 }
             });
 
-            if (config.IsAuthEnabled())
+            if (config.IsAuthEnabled() && config.IsSupabaseAuth())
+            {
+                c.AddSecurityDefinition(SchemaBearer, new OpenApiSecurityScheme
+                {
+                    Type = SecuritySchemeType.Http,
+                    Scheme = "bearer",
+                    BearerFormat = "JWT",
+                    Description = "Jeton d'accès Supabase, sans le préfixe 'Bearer'"
+                });
+
+                c.AddSecurityRequirement(doc => new OpenApiSecurityRequirement
+                {
+                    [new OpenApiSecuritySchemeReference(SchemaBearer, doc)] = new List<string>()
+                });
+            }
+            else if (config.IsAuthEnabled())
             {
                 var scopes = config[OIDC_SCOPES] ?? throw new InvalidOperationException($"Si l'authentification est activé, vous devez initialiser la variable '{OIDC_SCOPES}'.");
 
@@ -160,7 +180,7 @@ public static class Swagger
             c.DocExpansion(Swashbuckle.AspNetCore.SwaggerUI.DocExpansion.None);
             c.EnableTryItOutByDefault();
 
-            if (config.IsAuthEnabled())
+            if (config.IsAuthEnabled() && !config.IsSupabaseAuth())
             {
                 c.OAuthAppName("ÉrablièreAPI - Swagger");
                 c.OAuthClientId(config["OIDC_CLIENT_ID"]);

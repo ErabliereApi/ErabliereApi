@@ -24,28 +24,26 @@ public static class AuthenticationExtension
         
         if (configuration.IsAuthEnabled())
         {
-            Console.WriteLine("Authentication enabled.");
+            Console.WriteLine($"Authentication enabled. Provider: {configuration.GetFournisseurAuthentification()}");
             
             SetAzureADVariables(configuration);
 
-            if (!string.IsNullOrWhiteSpace(configuration["AzureAD:ClientId"]))
+            if (configuration.IsSupabaseAuth())
             {
-                var tenantIdRequirement = new TenantIdRequirement(configuration["AzureAD:TenantIdPrincipal"] ?? "");
-                services.AddSingleton(tenantIdRequirement);
-                services.AddSingleton<IAuthorizationHandler, TenantIdHandler>();
-                services.AddAuthorization(options =>
-                {
-                    options.AddPolicy("TenantIdPrincipal", policy =>
-                    {
-                        policy.Requirements.Add(tenantIdRequirement);
-                    });
-                });
+                // Un jeton Supabase n'a pas de claim de tenant : la politique exige plutôt l'émetteur.
+                AddTenantIdPrincipalPolicy(services, new TenantIdRequirement("", configuration.GetEmetteurSupabase()));
+
+                services.AddSupabaseAuthentication(configuration);
+            }
+            else if (!string.IsNullOrWhiteSpace(configuration["AzureAD:ClientId"]))
+            {
+                AddTenantIdPrincipalPolicy(services, new TenantIdRequirement(configuration["AzureAD:TenantIdPrincipal"] ?? ""));
 
                 services.AddMicrosoftIdentityWebApiAuthentication(configuration);
             }
             else
             {
-                throw new NotImplementedException($"Authentification method not implemented. You must disable auth or use AzureAD by initializing client id. Use this configuration key:  AzureAD:ClientId");
+                throw new NotImplementedException($"Authentification method not implemented. You must disable auth, use AzureAD by initializing client id with this configuration key:  AzureAD:ClientId, or use Supabase with AUTH_PROVIDER=Supabase");
             }
 
             services.AddTransient<EnsureCustomerExist>();
@@ -65,6 +63,19 @@ public static class AuthenticationExtension
         }
 
         return services;
+    }
+
+    private static void AddTenantIdPrincipalPolicy(IServiceCollection services, TenantIdRequirement tenantIdRequirement)
+    {
+        services.AddSingleton(tenantIdRequirement);
+        services.AddSingleton<IAuthorizationHandler, TenantIdHandler>();
+        services.AddAuthorization(options =>
+        {
+            options.AddPolicy("TenantIdPrincipal", policy =>
+            {
+                policy.Requirements.Add(tenantIdRequirement);
+            });
+        });
     }
 
     /// <summary>

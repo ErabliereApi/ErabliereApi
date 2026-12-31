@@ -14,6 +14,9 @@ internal static class UsersUtils
     /// (jetons v2), puis upn et name sous leur forme mappée (jetons v1), et en dernier
     /// recours l'identifiant d'objet.
     ///
+    /// En mode Supabase, seul le courriel est utilisé. Une chaîne vide est retournée s'il
+    /// n'y en a pas, ce que <c>EnsureCustomerExist</c> traduit par une réponse 401.
+    ///
     /// Si l'utilisateur n'est pas authentifié, mais on utilise un clé d'api, va chercher
     /// le nom unique de l'utilisateur dans le contexte d'autorisation.
     /// </summary>
@@ -40,6 +43,11 @@ internal static class UsersUtils
     {
         if (user?.Identity?.IsAuthenticated == true)
         {
+            if (serviceProvider.GetRequiredService<IConfiguration>().IsSupabaseAuth())
+            {
+                return GetCourrielSupabase(user);
+            }
+
             var uniqueName = user.FindFirst("unique_name")?.Value ?? "";
 
             if (string.IsNullOrWhiteSpace(uniqueName))
@@ -71,5 +79,21 @@ internal static class UsersUtils
         var apiKeyAuthContext = serviceProvider.GetRequiredService<ApiKeyAuthorizationContext>();
 
         return apiKeyAuthContext?.Customer?.UniqueName;
+    }
+
+    /// <summary>
+    /// Obtient le courriel d'un jeton Supabase, en minuscules, ou une chaîne vide.
+    ///
+    /// Ne jamais retomber sur la claim sub : un Customer serait créé avec un GUID comme
+    /// UniqueName, et l'utilisateur perdrait l'accès à ses érablières.
+    /// </summary>
+    private static string GetCourrielSupabase(ClaimsPrincipal user)
+    {
+        if (string.Equals(user.FindFirst("is_anonymous")?.Value, bool.TrueString, StringComparison.OrdinalIgnoreCase))
+        {
+            return "";
+        }
+
+        return user.FindFirst("email")?.Value.Trim().ToLowerInvariant() ?? "";
     }
 }

@@ -5,13 +5,21 @@ namespace ErabliereApi.Authorization.Policies.Handlers;
 /// <summary>
 /// Handler pour une politique qui s'assure que le tenantId de l'utilisateur est celui du tenant principal.
 /// Si ce dernier n'est pas défini, le tenantId est toujours accepté.
+/// Si un émetteur est exigé (Supabase), c'est lui qui est vérifié plutôt que le tenant.
 /// </summary>
 public class TenantIdHandler : AuthorizationHandler<TenantIdRequirement>
 {
     /// <inheritdoc />
     protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, TenantIdRequirement requirement)
     {
-        if (string.IsNullOrWhiteSpace(requirement.TenantId))
+        if (requirement.EmetteurAttendu != null)
+        {
+            if (requirement.ProvientDeEmetteurAttendu(context.User))
+            {
+                context.Succeed(requirement);
+            }
+        }
+        else if (string.IsNullOrWhiteSpace(requirement.TenantId))
         {
             context.Succeed(requirement);
         }

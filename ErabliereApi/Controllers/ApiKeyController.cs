@@ -215,8 +215,9 @@ public class ApiKeyController : ControllerBase
     public async Task<IActionResult> DeleteApiKey(Guid id, CancellationToken token)
     {
         var isAdmin = User.IsInRole("administrateur");
-        var isMainTenant = HttpContext.User.FindFirst(c => c.Type == TenantIdRequirement.TenantIDClaimIdentifier)?.Value ==
-                           _tenantIdRequirement.TenantId;
+        var isMainTenant = _tenantIdRequirement.EmetteurAttendu != null ?
+            _tenantIdRequirement.ProvientDeEmetteurAttendu(User) :
+            User.FindFirst(c => c.Type == TenantIdRequirement.TenantIDClaimIdentifier)?.Value == _tenantIdRequirement.TenantId;
 
         if (isAdmin && isMainTenant)
         {
