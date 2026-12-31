@@ -38,7 +38,8 @@ The Supabase project must be set up accordingly:
   someone else's email and reach their érablières. Before linking an existing `Customer` for the first
   time, the API therefore reads `mailer_autoconfirm` from `<Supabase:Url>/auth/v1/settings`: it answers
   403 if emails are auto-confirmed, 503 if the setting cannot be read. This only sees the *current*
-  setting: accounts created while it was off stay confirmed, so delete them before turning it on.
+  setting: accounts created while it was off stay confirmed. Turn it on first, then delete those accounts,
+  and only then switch the API to `AUTH_PROVIDER=Supabase`.
 - **Roles in `app_metadata.roles`**, an array such as `["administrateur", "ErabliereAIUser"]`, written
   with the service role. `user_metadata` is never read for roles.
 

@@ -38,6 +38,6 @@ dotnet user-secrets set Supabase:Url https://<projet>.supabase.co
 dotnet user-secrets set Supabase:PublishableKey <clé publiable>
 ```
 
-Le projet Supabase doit utiliser des clés de signature asymétriques et exiger la confirmation du courriel (« Confirm email »). Sans cette confirmation, n'importe qui peut s'inscrire avec le courriel d'un autre et accéder à ses érablières : l'API vérifie donc ce réglage avant de rattacher un compte existant, et refuse s'il est désactivé ou illisible. Les comptes Supabase créés pendant qu'il était désactivé restent confirmés ; supprimez-les avant de l'activer.
+Le projet Supabase doit utiliser des clés de signature asymétriques et exiger la confirmation du courriel (« Confirm email »). Sans cette confirmation, n'importe qui peut s'inscrire avec le courriel d'un autre et accéder à ses érablières : l'API vérifie donc ce réglage avant de rattacher un compte existant, et refuse s'il est désactivé ou illisible. Les comptes Supabase créés pendant qu'il était désactivé restent confirmés : activez le réglage, supprimez ces comptes, puis seulement après passez l'API à `AUTH_PROVIDER=Supabase`.
 
 Les rôles `administrateur` et `ErabliereAIUser` se donnent dans le tableau `app_metadata.roles` de l'utilisateur. Les détails sont dans [configuration.md](../.claude/_shared/configuration.md#supabase-auth).
