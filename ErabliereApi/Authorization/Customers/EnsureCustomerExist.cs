@@ -34,6 +34,18 @@ public class EnsureCustomerExist : IMiddleware
                 throw new InvalidOperationException("User is authenticated but no unique name was found");
             }
 
+            var config = context.RequestServices.GetRequiredService<IConfiguration>();
+
+            if (uniqueName == "" && config.IsSupabaseAuth())
+            {
+                logger.LogWarning("Jeton Supabase refusé : il ne contient pas de courriel");
+
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                context.Response.Headers.WWWAuthenticate = "Bearer";
+                await context.Response.WriteAsync("Un compte avec un courriel est requis.");
+                return;
+            }
+
             if (uniqueName == "")
             {
                 throw new InvalidOperationException("User is authenticated but unique name is empty");
@@ -45,7 +57,10 @@ public class EnsureCustomerExist : IMiddleware
 
             try
             {
-                if (customer == null)
+                // Une entrée de cache antérieure au passage à Supabase doit repasser par la BD
+                // pour que le Customer y soit rattaché.
+                if (customer == null ||
+                    (config.IsSupabaseAuth() && !customer.AccountType.Contains(FournisseurAuthentificationExtension.Supabase, StringComparison.OrdinalIgnoreCase)))
                 {
                     await HandleCaseCustomerNotInCache(context, uniqueName, cache, logger);
                 }
@@ -154,13 +169,22 @@ public class EnsureCustomerExist : IMiddleware
 
             var dbContext = context.RequestServices.GetRequiredService<ErabliereDbContext>();
 
+            var fournisseur = context.RequestServices.GetRequiredService<IConfiguration>().GetFournisseurAuthentification();
+            var estSupabase = fournisseur == FournisseurAuthentificationExtension.Supabase;
+
+            if (estSupabase)
+            {
+                await RattacherCustomerExistantAsync(context, uniqueName, cache, dbContext, logger);
+            }
+
             if (!await dbContext.Customers.AnyAsync(c => c.UniqueName == uniqueName, context.RequestAborted))
             {
                 // Cas spécial ou l'utilisateur aurait été créé précédement
-                // et le uniqueName est vide.
-                if (await dbContext.Customers.AnyAsync(c => c.UniqueName == "", context.RequestAborted))
+                // et le uniqueName est vide. En mode Supabase, RattacherCustomerExistantAsync
+                // a déjà traité ce cas en exigeant que le courriel corresponde.
+                if (!estSupabase && await dbContext.Customers.AnyAsync(c => c.UniqueName == "", context.RequestAborted))
                 {
-                    await HandleSpecialCase(context, uniqueName, cache, dbContext, logger);
+                    await HandleSpecialCase(context, uniqueName, fournisseur, cache, dbContext, logger);
                 }
                 else
                 {
@@ -169,7 +193,7 @@ public class EnsureCustomerExist : IMiddleware
                         Email = uniqueName,
                         UniqueName = uniqueName,
                         Name = context.User.FindFirst("name")?.Value ?? "",
-                        AccountType = "AzureAD"
+                        AccountType = fournisseur
                     }, context.RequestAborted);
 
                     customerEntity.Entity.CreationTime = GetUserDateTimeOffSetNow(customerEntity.Entity, logger);
@@ -258,16 +282,56 @@ public class EnsureCustomerExist : IMiddleware
         return DateTimeOffset.Now;
     }
 
-    private static async Task HandleSpecialCase(HttpContext context, string uniqueName, IDistributedCache cache, ErabliereDbContext dbContext, ILogger<EnsureCustomerExist> logger)
+    /// <summary>
+    /// Associe à l'utilisateur Supabase le Customer qui porte déjà son courriel, par exemple
+    /// un compte créé avec AzureAD ou par Stripe.
+    ///
+    /// Le UniqueName est aligné sur le courriel en minuscules, car toutes les recherches et
+    /// les clés de cache utilisent cette valeur, et la cache est sensible à la casse.
+    /// </summary>
+    private static async Task RattacherCustomerExistantAsync(HttpContext context, string courriel, IDistributedCache cache, ErabliereDbContext dbContext, ILogger<EnsureCustomerExist> logger)
+    {
+        var customer =
+            await dbContext.Customers.FirstOrDefaultAsync(c => c.UniqueName.ToLower() == courriel, context.RequestAborted) ??
+            await dbContext.Customers.FirstOrDefaultAsync(c => c.Email.ToLower() == courriel, context.RequestAborted);
+
+        if (customer == null)
+        {
+            return;
+        }
+
+        var ancienUniqueName = customer.UniqueName;
+
+        customer.UniqueName = courriel;
+        AjouterFournisseur(customer, FournisseurAuthentificationExtension.Supabase);
+
+        if (!dbContext.ChangeTracker.HasChanges())
+        {
+            return;
+        }
+
+        await dbContext.SaveChangesAsync(context.RequestAborted);
+
+        await cache.RemoveAsync($"Customer_{ancienUniqueName}", context.RequestAborted);
+
+        logger.LogInformation("Customer {CustomerId} rattaché à Supabase", customer.Id);
+    }
+
+    private static void AjouterFournisseur(Customer customer, string fournisseur)
+    {
+        if (!customer.AccountType.Contains(fournisseur, StringComparison.OrdinalIgnoreCase))
+        {
+            customer.AccountType = string.Concat(customer.AccountType, ',', fournisseur);
+        }
+    }
+
+    private static async Task HandleSpecialCase(HttpContext context, string uniqueName, string fournisseur, IDistributedCache cache, ErabliereDbContext dbContext, ILogger<EnsureCustomerExist> logger)
     {
         var cust = await dbContext.Customers.SingleAsync(c => c.UniqueName == "", context.RequestAborted);
 
         cust.UniqueName = uniqueName;
 
-        if (!cust.AccountType.Contains("AzureAD", StringComparison.OrdinalIgnoreCase))
-        {
-            cust.AccountType = string.Concat(cust.AccountType, ',', "AzureAD");
-        }
+        AjouterFournisseur(cust, fournisseur);
 
         var userTime = GetUserDateTimeOffSetNow(cust, logger);
 

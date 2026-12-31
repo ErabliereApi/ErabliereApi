@@ -8,6 +8,8 @@ booleans) read in `ErabliereApi/Startup.cs` and `ErabliereApi/Extensions/Service
 | Variable | Effect |
 |---|---|
 | `USE_AUTHENTICATION` | Turns auth on/off. Locally: `dotnet user-secrets set USE_AUTHENTICATION false`. |
+| `AUTH_PROVIDER` | `AzureAD` (default) or `Supabase`. Any other value stops the startup. See [Supabase Auth](#supabase-auth). |
+| `Supabase:Url` | Project URL, e.g. `https://<projet>.supabase.co` (`Supabase__Url` as an environment variable). Required with `AUTH_PROVIDER=Supabase`; `http` is accepted for loopback only. |
 | `USE_SQL` | `false` runs fully in-memory — no persistence, handy for dev. |
 | `SQL_CONNEXION_STRING` | The connection string when `USE_SQL=true`. |
 | `SQL_USE_STARTUP_MIGRATION` | `true` applies migrations at API startup. |
@@ -16,6 +18,29 @@ booleans) read in `ErabliereApi/Startup.cs` and `ErabliereApi/Extensions/Service
 | `Forwarded_headers`, `KNOW_NETWORKS` | Required with `USE_HSTS` behind a TLS-terminating proxy: without the forwarded scheme the API sees plain HTTP, sends no HSTS header and redirects in a loop. |
 | `LOG_SQL`, `MiniProfiler.Enable` | Diagnostics. |
 | `Stripe.*` | Stripe integration; webhooks arrive at `/Checkout/Webhook` via the Stripe CLI. |
+
+## Supabase Auth
+
+With `USE_AUTHENTICATION=true` and `AUTH_PROVIDER=Supabase`, the API validates Supabase access tokens
+(`Extensions/SupabaseAuthenticationExtension.cs`): issuer `<Supabase:Url>/auth/v1`, audience
+`authenticated`, public keys from `<Supabase:Url>/auth/v1/.well-known/jwks.json`. There is no secret to
+configure. The `AzureAD:*` and `OIDC_*` keys are not needed to authenticate; Microsoft Graph email
+still reads `AzureAD:*`.
+
+The Supabase project must be set up accordingly:
+
+- **Asymmetric signing keys** (ES256 or RS256). The JWKS is empty on a project still using the legacy
+  HS256 secret, and every token is then rejected.
+- **"Confirm email" enabled.** The email is the identity: it gives access to the `Customer` that
+  carries it. The token has no trustworthy claim saying the email was confirmed
+  (`user_metadata.email_verified` is user-editable), so the API cannot check it. With the setting off,
+  anyone can sign up with someone else's email and reach their érablières.
+- **Roles in `app_metadata.roles`**, an array such as `["administrateur", "ErabliereAIUser"]`, written
+  with the service role. `user_metadata` is never read for roles.
+
+A token without an email, or from an anonymous user, gets a 401. An existing `Customer` is found by
+email, whatever the case; its `UniqueName` becomes the lowercase email and `,Supabase` is appended to
+its `AccountType`. The `TenantIdPrincipal` policy keeps its name but requires the expected issuer.
 
 ## Secrets
 

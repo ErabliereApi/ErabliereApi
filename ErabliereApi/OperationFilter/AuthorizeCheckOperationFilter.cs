@@ -45,11 +45,20 @@ public class AuthorizeCheckOperationFilter : IOperationFilter
 
             operation.Security = new List<OpenApiSecurityRequirement>();
 
-            var scopes = _config[ErabliereApi.Swagger.OIDC_SCOPES]
-                ?? throw new InvalidOperationException("OIDC_SCOPES non initialisé");
-
-            if (_config.IsAuthEnabled())
+            if (_config.IsAuthEnabled() && _config.IsSupabaseAuth())
             {
+                operation.Security.Add(new OpenApiSecurityRequirement
+                {
+                    [
+                        new OpenApiSecuritySchemeReference(ErabliereApi.Swagger.SchemaBearer, context.Document)
+                    ] = new List<string>()
+                });
+            }
+            else if (_config.IsAuthEnabled())
+            {
+                var scopes = _config[ErabliereApi.Swagger.OIDC_SCOPES]
+                    ?? throw new InvalidOperationException("OIDC_SCOPES non initialisé");
+
                 operation.Security.Add(new OpenApiSecurityRequirement
                 {
                     [
