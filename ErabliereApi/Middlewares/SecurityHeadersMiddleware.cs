@@ -13,7 +13,6 @@ namespace ErabliereApi.Middlewares;
 public class SecurityHeadersMiddleware
 {
     private static string ConstruireCsp(string originesConnexion) => string.Join("; ",
-    [
         "default-src 'self'",
         "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://api.mapbox.com",
         "style-src 'self' 'unsafe-inline' https://api.mapbox.com",
@@ -25,8 +24,7 @@ public class SecurityHeadersMiddleware
         "base-uri 'self'",
         "form-action 'self' https://login.microsoftonline.com",
         "frame-ancestors 'self' https://login.microsoftonline.com",
-        "worker-src 'self' blob:"
-    ]);
+        "worker-src 'self' blob:");
 
     private readonly RequestDelegate _next;
     private readonly string _cspHeaderValue;

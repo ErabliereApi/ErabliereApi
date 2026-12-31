@@ -36,7 +36,7 @@ export class ClientNavBarComponent implements OnInit {
 
   ngOnInit(): void {
     this.checkApiFeaturesEnable();
-    this.checkRoles();
+    this.checkRoles().catch(err => console.error(err));
   }
 
   checkApiFeaturesEnable() {
@@ -58,6 +58,6 @@ export class ClientNavBarComponent implements OnInit {
 
   onLoginChange(loginState: boolean) {
       this.isLoggedIn = loginState;
-      this.checkRoles();
+      this.checkRoles().catch(err => console.error(err));
   }
 }

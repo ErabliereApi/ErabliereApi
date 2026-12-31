@@ -31,7 +31,7 @@ export class AiNavBarComponent implements OnInit {
 
   ngOnInit(): void {
     this.checkApiFeaturesEnable();
-    this.checkRoleAdmin();
+    this.checkRoleAdmin().catch(err => console.error(err));
   }
 
   checkApiFeaturesEnable() {
@@ -52,6 +52,6 @@ export class AiNavBarComponent implements OnInit {
 
   onLoginChange(loginState: boolean) {
       this.isLoggedIn = loginState;
-      this.checkRoleAdmin();
+      this.checkRoleAdmin().catch(err => console.error(err));
   }
 }

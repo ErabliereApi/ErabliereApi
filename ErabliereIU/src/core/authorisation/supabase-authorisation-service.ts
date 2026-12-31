@@ -17,7 +17,7 @@ const CLE_DEMANDE_LIEN = 'erabliereiu-supabase-demande-lien';
 const DUREE_DEMANDE_MS = 3_600_000;
 
 /** Types de lien acceptés au retour d'un courriel. */
-const TYPES_LIEN = ['email', 'magiclink', 'signup', 'invite'];
+const TYPES_LIEN = new Set(['email', 'magiclink', 'signup', 'invite']);
 
 /** Erreur dont le message, en français, peut être montré à l'utilisateur. */
 export class ErreurConnexion extends Error { }
@@ -116,7 +116,7 @@ export class SupabaseAuthorisationService implements IAuthorisationSerivce {
       }
       this.appliquerSession(data.session);
     }
-    else if (tokenHash && TYPES_LIEN.includes(type)) {
+    else if (tokenHash && TYPES_LIEN.has(type)) {
       await this.echangerLien(client, tokenHash, type);
     }
 
@@ -168,7 +168,9 @@ export class SupabaseAuthorisationService implements IAuthorisationSerivce {
   }
 
   logout(): void {
-    this.completeLogout().then(() => this._router.navigate(['/']));
+    this.completeLogout()
+      .then(() => this._router.navigate(['/']))
+      .catch(err => console.error(err));
   }
 
   async completeLogout(): Promise<AuthResponse> {
