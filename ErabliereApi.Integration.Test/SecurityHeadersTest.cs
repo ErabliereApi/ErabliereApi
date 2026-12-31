@@ -38,6 +38,24 @@ public class SecurityHeadersTest : IClassFixture<ErabliereApiApplicationFactory<
         Entete(response, "Cross-Origin-Resource-Policy").ShouldBe("cross-origin");
     }
 
+    [Fact]
+    public async Task LaCspPermetLOrigineDeSupabaseSeulementSiCestLeFournisseur()
+    {
+        using var supabase = new SupabaseApplicationFactory<Startup>();
+
+        (await ConnectSrc(supabase)).ShouldBe(
+            [.. await ConnectSrc(_factory), SupabaseApplicationFactory<Startup>.SupabaseUrl]);
+    }
+
+    private static async Task<string[]> ConnectSrc(ErabliereApiApplicationFactory<Startup> factory)
+    {
+        var response = await factory.CreateClient().GetAsync("/live");
+
+        return Entete(response, "Content-Security-Policy").Split("; ")
+            .Single(d => d.StartsWith("connect-src "))
+            .Split(' ');
+    }
+
     private static string Entete(HttpResponseMessage response, string nom)
     {
         response.Headers.TryGetValues(nom, out var valeurs)

@@ -15,7 +15,7 @@ booleans) read in `ErabliereApi/Startup.cs` and `ErabliereApi/Extensions/Service
 | `SQL_CONNEXION_STRING` | The connection string when `USE_SQL=true`. |
 | `SQL_USE_STARTUP_MIGRATION` | `true` applies migrations at API startup. |
 | `USE_CORS`, `USE_HSTS` | Transport-level toggles. Note CORS strips the `x-ddr`/`x-dde` headers. |
-| `USE_SECURITY_HEADERS` | `true` by default. `SecurityHeadersMiddleware` adds CSP, `X-Frame-Options`, `Permissions-Policy`… to **every** response. `USE_X_FRAME_OPTIONS_DENY` and `Cross-Origin-Opener-Policy` override its defaults (`SAMEORIGIN`, `same-origin-allow-popups`). A new external origin (CDN, map tiles, IdP) must be added to the CSP there. |
+| `USE_SECURITY_HEADERS` | `true` by default. `SecurityHeadersMiddleware` adds CSP, `X-Frame-Options`, `Permissions-Policy`… to **every** response. `USE_X_FRAME_OPTIONS_DENY` and `Cross-Origin-Opener-Policy` override its defaults (`SAMEORIGIN`, `same-origin-allow-popups`). A new external origin (CDN, map tiles, IdP) must be added to the CSP there; the origin of `Supabase:Url` is added to `connect-src` on its own with `AUTH_PROVIDER=Supabase`. |
 | `Forwarded_headers`, `KNOW_NETWORKS` | Required with `USE_HSTS` behind a TLS-terminating proxy: without the forwarded scheme the API sees plain HTTP, sends no HSTS header and redirects in a loop. |
 | `LOG_SQL`, `MiniProfiler.Enable` | Diagnostics. |
 | `Stripe.*` | Stripe integration; webhooks arrive at `/Checkout/Webhook` via the Stripe CLI. |
@@ -46,6 +46,15 @@ The Supabase project must be set up accordingly:
 A token without an email, or from an anonymous user, gets a 401. An existing `Customer` is found by
 email, whatever the case; its `UniqueName` becomes the lowercase email and `,Supabase` is appended to
 its `AccountType`. The `TenantIdPrincipal` policy keeps its name but requires the expected issuer.
+
+For the Angular app (sign-in by magic link, see `ErabliereIU/CLAUDE.md`), the project also needs:
+
+- **Redirect URL** `https://<app>/signin-callback` in *Authentication > URL Configuration*. Otherwise
+  Supabase falls back to the Site URL and the sign-in never completes.
+- **Email templates** *Magic link* and *Confirm sign up* (the latter is sent on the first sign-in) linking to
+  `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email`. The default `{{ .ConfirmationURL }}` works too, but only
+  in the browser that asked for the link (PKCE).
+- **Google**, optional: enable the provider, then set `supabaseGoogleEnable` in the app's configuration.
 
 ## Secrets
 
@@ -103,7 +112,8 @@ never forwards it.
 
 ## Auth templates
 
-`config/oauth-oidc.template.json` and `config/oauth-oidc.template.aad.json`. The Angular app fetches
+`config/oauth-oidc.template.json`, `config/oauth-oidc.template.aad.json` and
+`config/oauth-oidc.template.supabase.json`. The Angular app fetches
 its own copy at **runtime** from `/assets/config/oauth-oidc.json` — changing the target API or auth
 mode there needs no rebuild. See `ErabliereIU/CLAUDE.md`.
 
