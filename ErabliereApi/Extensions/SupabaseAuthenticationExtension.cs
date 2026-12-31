@@ -145,9 +145,14 @@ public static class SupabaseAuthenticationExtension
     /// </summary>
     private static void AjouterRoles(ClaimsPrincipal? principal)
     {
-        var appMetadata = principal?.FindFirst("app_metadata")?.Value;
+        if (principal?.Identity is not ClaimsIdentity identity)
+        {
+            return;
+        }
 
-        if (string.IsNullOrWhiteSpace(appMetadata) || principal?.Identity is not ClaimsIdentity identity)
+        var appMetadata = identity.FindFirst("app_metadata")?.Value;
+
+        if (string.IsNullOrWhiteSpace(appMetadata))
         {
             return;
         }

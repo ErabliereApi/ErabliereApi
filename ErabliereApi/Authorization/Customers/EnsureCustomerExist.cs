@@ -42,7 +42,7 @@ public class EnsureCustomerExist : IMiddleware
 
                 context.Response.StatusCode = StatusCodes.Status401Unauthorized;
                 context.Response.Headers.WWWAuthenticate = "Bearer";
-                await context.Response.WriteAsync("Un compte avec un courriel est requis.");
+                await context.Response.WriteAsync("Un compte avec un courriel est requis.", context.RequestAborted);
                 return;
             }
 
@@ -72,7 +72,7 @@ public class EnsureCustomerExist : IMiddleware
             catch (RattachementRefuseException ex)
             {
                 context.Response.StatusCode = ex.StatusCode;
-                await context.Response.WriteAsync(ex.Message);
+                await context.Response.WriteAsync(ex.Message, context.RequestAborted);
                 return;
             }
             catch (Exception ex)
