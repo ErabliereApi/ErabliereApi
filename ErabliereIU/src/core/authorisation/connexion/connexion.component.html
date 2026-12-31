@@ -1,0 +1,37 @@
+<main class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-12 col-sm-10 col-md-7 col-lg-5">
+            <h1 class="h3 mb-4 text-center" i18n>Connexion à Érablière IU</h1>
+
+            @if (erreur) {
+            <div id="connexion-erreur" class="alert alert-danger" role="alert">{{ erreur }}</div>
+            }
+
+            @if (lienEnvoye) {
+            <div id="connexion-lien-envoye" class="alert alert-success" role="status">
+                <p i18n>Un lien de connexion a été envoyé à <strong>{{ courriel }}</strong>.</p>
+                <p class="mb-0" i18n>Ouvrez-le pour vous connecter. S'il n'arrive pas, vérifiez vos courriels indésirables.</p>
+            </div>
+            <button type="button" class="btn btn-link p-0" (click)="recommencer()" i18n>Utiliser un autre courriel ou renvoyer le lien</button>
+            } @else {
+            <form #formulaire="ngForm" (ngSubmit)="envoyerLien()">
+                <div class="mb-3">
+                    <label for="connexion-courriel" class="form-label" i18n>Courriel</label>
+                    <input id="connexion-courriel" name="courriel" type="email" class="form-control" autocomplete="email"
+                        [(ngModel)]="courriel" required email>
+                </div>
+                <button id="connexion-envoyer" type="submit" class="btn btn-primary w-100"
+                    [disabled]="enCours || formulaire.invalid" i18n>Recevoir un lien de connexion</button>
+            </form>
+
+            @if (googleActif) {
+            <p class="text-center text-body-secondary my-3" i18n>ou</p>
+            <button id="connexion-google" type="button" class="btn btn-outline-secondary w-100" [disabled]="enCours"
+                (click)="connexionGoogle()" i18n>Continuer avec Google</button>
+            }
+            }
+
+            <p class="text-center mt-4"><a routerLink="/" i18n>Retour à l'accueil</a></p>
+        </div>
+    </div>
+</main>

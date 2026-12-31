@@ -37,6 +37,8 @@ e2e/*.map
 # gitignore template for the CypressIO, browser test framework
 # website: https://www.cypress.io/
 
+# Identifiants du compte de test
+cypress.env.json
 cypress/results/*
 cypress/reports/*
 cypress/screenshots/*

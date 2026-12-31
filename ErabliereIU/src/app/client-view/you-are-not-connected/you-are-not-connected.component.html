@@ -6,6 +6,9 @@
         @if (tenantId === 'common') {
         <p>Connectez-vous avec votre compte Microsoft.</p>
         }
+        @if (isSupabase) {
+        <p i18n>Entrez votre courriel pour recevoir un lien de connexion.</p>
+        }
         <p>Pour obtenir un compte, communiquer à l'administrateur. Vous trouverez les informations dans la page <a href="apropos">à propos</a>.</p>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>

@@ -14,7 +14,25 @@ Cypress.Commands.add('login', () => {
         const config = body.body;
 
         if (config.authEnable) {
-            if (isAzureAD(config)) {
+            if (isSupabase(config)) {
+                // Le lien magique demande une boîte de courriel : les tests utilisent un compte
+                // de test avec mot de passe, créé dans le projet Supabase de test.
+                cy.env(["supabaseEmail", "supabasePassword"]).then(env => cy.request({
+                    method: "POST",
+                    url: `${config.supabaseUrl}/auth/v1/token?grant_type=password`,
+                    headers: { apikey: config.supabaseAnonKey },
+                    body: {
+                        email: env["supabaseEmail"],
+                        password: env["supabasePassword"]
+                    },
+                    // Le corps de la requête contient le mot de passe et la réponse, le jeton.
+                    log: false
+                })).then(response => {
+                    // Même clé que CLE_SESSION_SUPABASE dans supabase-authorisation-service.ts
+                    localStorage.setItem("erabliereiu-supabase-auth", JSON.stringify(response.body));
+                });
+            }
+            else if (isAzureAD(config)) {
                 cy.request({
                     method: "POST",
                     url: `https://login.microsoftonline.com/${config.tenantId}/oauth2/token`,
@@ -61,6 +79,10 @@ Cypress.Commands.add('forceVisit', url => {
         return win.open(url, '_self');
     })
 })
+
+function isSupabase(config: any) {
+    return config.authProvider?.toLowerCase() === "supabase";
+}
 
 function isAzureAD(config: any) {
     return config.tenantId != undefined && config.tenantId.length > 1;

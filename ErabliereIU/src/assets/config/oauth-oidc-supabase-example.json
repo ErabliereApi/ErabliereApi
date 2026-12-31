@@ -1,0 +1,9 @@
+{
+    "apiUrl": "https://localhost:5001",
+    "appRoot": "https://localhost:4200",
+    "authEnable": true,
+    "authProvider": "supabase",
+    "supabaseUrl": "https://<projet>.supabase.co",
+    "supabaseAnonKey": "<cle-publiable>",
+    "supabaseGoogleEnable": false
+}

@@ -1,0 +1,9 @@
+{
+    "apiUrl": "https://<ip-address>:5001",
+    "appRoot": "https://<ip-address>:5001",
+    "authEnable": true,
+    "authProvider": "supabase",
+    "supabaseUrl": "https://<projet>.supabase.co",
+    "supabaseAnonKey": "<cle-publiable>",
+    "supabaseGoogleEnable": false
+}

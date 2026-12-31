@@ -1,0 +1,8 @@
+@if (erreur) {
+<main class="container py-5 text-center">
+    <div id="connexion-erreur" class="alert alert-danger" role="alert">{{ erreur }}</div>
+    <a class="btn btn-primary" routerLink="/connexion" i18n>Retour à la connexion</a>
+</main>
+} @else {
+<div><p>Authentication en cours...</p></div>
+}

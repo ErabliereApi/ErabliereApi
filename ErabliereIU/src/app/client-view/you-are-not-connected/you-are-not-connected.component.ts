@@ -13,6 +13,7 @@ export class YouAreNotConnectedComponent implements OnInit {
   useAuthentication: boolean;
   isLoggedIn: boolean;
   tenantId?: string;
+  isSupabase: boolean = false;
 
   private readonly _authService: IAuthorisationSerivce
 
@@ -33,6 +34,7 @@ export class YouAreNotConnectedComponent implements OnInit {
       this.cdr.detectChanges();
     });
     this.tenantId = this.environmentService.tenantId;
+    this.isSupabase = this.environmentService.isSupabase;
   }
 
   login() {

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, OnDestroy, OnInit } from '@angular/core';
 import { EntraRedirectComponent } from './entra-redirect.component';
 import { Router, RouterOutlet } from '@angular/router';
 import { ErabliereAIComponent } from 'src/generic/erabliereai/erabliereai-chat.component';
@@ -30,11 +30,10 @@ export class AppComponent implements OnInit, OnDestroy {
 
   constructor(private readonly api: ErabliereApi,
     authServiceFactory: AuthorisationFactoryService,
-    private readonly msalService: MsalService,
-    private readonly msalBroadcastService: MsalBroadcastService,
+    private readonly injector: Injector,
     private readonly router: Router) {
     this.authService = authServiceFactory.getAuthorisationService();
-    if (this.authService.type == "AzureAD") {
+    if (this.authService.type != "AuthDisabled") {
       this.authService.loginChanged.subscribe(() => {
         this.checkRoleErabliereAI();
       });
@@ -53,7 +52,7 @@ export class AppComponent implements OnInit, OnDestroy {
       });
 
     if (this.authService.type == "AzureAD") {
-      this.msalBroadcastService.inProgress$
+      this.injector.get(MsalBroadcastService).inProgress$
         .pipe(
           filter(
             function (status: InteractionStatus) {
@@ -78,14 +77,27 @@ export class AppComponent implements OnInit, OnDestroy {
           }
         });
     }
+    else if (this.authService.type == "Supabase") {
+      this.authService.init()
+        .then(() => this.checkRoleErabliereAI())
+        .catch(err => console.error(err))
+        // Même en cas d'échec : les pages publiques restent utilisables.
+        .finally(() => this.msalEncryptionInitialize = true);
+    }
     else {
       this.msalEncryptionInitialize = true;
     }
   }
 
   private async checkRoleErabliereAI() {
-    await this.msalService.instance.initialize();
-    const account = this.msalService.instance.getActiveAccount();
+    if (this.authService.type != "AzureAD") {
+      this.erabliereAIUserRole = await this.authService.userIsInRole("ErabliereAIUser");
+      return;
+    }
+
+    const msalService = this.injector.get(MsalService);
+    await msalService.instance.initialize();
+    const account = msalService.instance.getActiveAccount();
     if (account?.idTokenClaims) {
       const roles = account?.idTokenClaims['roles'];
       if (roles == null) {

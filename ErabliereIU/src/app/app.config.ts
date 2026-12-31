@@ -11,6 +11,11 @@ import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideCharts, withDefaultRegisterables } from 'ng2-charts';
 
 export function MSALInstanceFactory(envSvc: EnvironmentService): IPublicClientApplication {
+    if (envSvc.isSupabase) {
+        // Angular n'appelle cette fabrique que si un composant injecte MSAL.
+        throw new Error("MSAL ne doit pas être utilisé quand authProvider est à « supabase ». Passez par AuthorisationFactoryService.");
+    }
+
     if (!envSvc.authEnable) {
         return new PublicClientApplication({
             auth: {

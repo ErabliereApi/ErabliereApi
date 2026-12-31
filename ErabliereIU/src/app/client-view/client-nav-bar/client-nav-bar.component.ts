@@ -4,7 +4,6 @@ import { IAuthorisationSerivce } from 'src/core/authorisation/iauthorisation-ser
 import { EnvironmentService } from 'src/environments/environment.service';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { ErabliereApi } from 'src/core/erabliereapi.service';
-import { MsalService } from '@azure/msal-angular';
 import {ConnectionButtonComponent} from "src/core/authorisation/connection-button/connection-button.component";
 
 @Component({
@@ -28,8 +27,7 @@ export class ClientNavBarComponent implements OnInit {
   constructor(
       authFactoryService: AuthorisationFactoryService,
       private readonly _environmentService: EnvironmentService,
-      private readonly _api: ErabliereApi,
-      private readonly _msalService: MsalService) {
+      private readonly _api: ErabliereApi) {
     this._authService = authFactoryService.getAuthorisationService()
     this.useAuthentication = this._environmentService.authEnable ?? false;
     this.thereIsAtLeastOneErabliere = false
@@ -51,16 +49,11 @@ export class ClientNavBarComponent implements OnInit {
     });
   }
 
-  private checkRoles() {
-      const account = this._msalService.instance.getActiveAccount();
-      this.isAdminUser = false;
-      if (account?.idTokenClaims) {
-          const roles = account?.idTokenClaims['roles'];
-          if (roles != null) {
-              this.isAdminUser = roles.includes("administrateur");
-              this.isErabliereAIUser = roles.includes("ErabliereAIUser");
-          }
-      }
+  private async checkRoles() {
+      // isLoggedIn d'abord : le service Azure AD ne connaît pas l'utilisateur avant cet appel.
+      await this._authService.isLoggedIn();
+      this.isAdminUser = await this._authService.userIsInRole("administrateur");
+      this.isErabliereAIUser = await this._authService.userIsInRole("ErabliereAIUser");
   }
 
   onLoginChange(loginState: boolean) {
