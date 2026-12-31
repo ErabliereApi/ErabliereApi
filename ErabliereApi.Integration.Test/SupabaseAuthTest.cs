@@ -186,6 +186,43 @@ public class SupabaseAuthTest : IClassFixture<SupabaseApplicationFactory<Startup
         Assert.DoesNotContain(nom, await autre.Content.ReadAsStringAsync());
     }
 
+    [Theory]
+    [InlineData("""{"mailer_autoconfirm":true}""", HttpStatusCode.OK, HttpStatusCode.Forbidden)]
+    // Dans le doute, le rattachement est refusé
+    [InlineData("{}", HttpStatusCode.OK, HttpStatusCode.ServiceUnavailable)]
+    [InlineData("pas du json", HttpStatusCode.OK, HttpStatusCode.ServiceUnavailable)]
+    [InlineData("""{"mailer_autoconfirm":false}""", HttpStatusCode.InternalServerError, HttpStatusCode.ServiceUnavailable)]
+    public async Task ConfirmationDuCourrielNonGarantie_RefuseLeRattachement(string reponse, HttpStatusCode statut, HttpStatusCode attendu)
+    {
+        var courriel = NouveauCourriel();
+        var idCustomer = await AjouterCustomerAsync(courriel, courriel);
+        var nom = await AjouterErabliereAsync(idCustomer);
+        var jeton = _factory.CreerJeton(courriel);
+
+        try
+        {
+            _factory.Settings.Reponse = reponse;
+            _factory.Settings.Statut = statut;
+
+            var refus = await EnvoyerAsync(HttpMethod.Get, "/Erablieres", jeton);
+
+            Assert.Equal(attendu, refus.StatusCode);
+            Assert.DoesNotContain(nom, await refus.Content.ReadAsStringAsync());
+            Assert.Equal("AzureAD", (await LireCustomerAsync(c => c.Id == idCustomer))?.AccountType);
+        }
+        finally
+        {
+            _factory.Settings.Reponse = SupabaseApplicationFactory<Startup>.SettingsHandler.ConfirmationExigee;
+            _factory.Settings.Statut = HttpStatusCode.OK;
+        }
+
+        // Une fois le réglage corrigé, le même utilisateur est rattaché
+        var acces = await EnvoyerAsync(HttpMethod.Get, "/Erablieres", jeton);
+
+        Assert.Equal(HttpStatusCode.OK, acces.StatusCode);
+        Assert.Contains(nom, await acces.Content.ReadAsStringAsync());
+    }
+
     [Fact]
     public async Task CustomerEnCacheAvantSupabase_EstRattache()
     {

@@ -69,6 +69,12 @@ public class EnsureCustomerExist : IMiddleware
                     await HandleCaseCustomerIsInCache(context, uniqueName, cache, customer, logger);
                 }
             }
+            catch (RattachementRefuseException ex)
+            {
+                context.Response.StatusCode = ex.StatusCode;
+                await context.Response.WriteAsync(ex.Message);
+                return;
+            }
             catch (Exception ex)
             {
                 logger.LogError(ex, "Error while ensuring customer {Customer} exists", uniqueName);
@@ -298,6 +304,12 @@ public class EnsureCustomerExist : IMiddleware
         if (customer == null)
         {
             return;
+        }
+
+        if (!customer.AccountType.Contains(FournisseurAuthentificationExtension.Supabase, StringComparison.OrdinalIgnoreCase))
+        {
+            await context.RequestServices.GetRequiredService<VerificationCourrielSupabase>()
+                .ExigerConfirmationAsync(context.RequestAborted);
         }
 
         var ancienUniqueName = customer.UniqueName;

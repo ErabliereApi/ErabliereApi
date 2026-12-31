@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using ErabliereApi.Services.Users;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
@@ -16,6 +17,11 @@ public static class SupabaseAuthenticationExtension
     /// Clé de configuration de l'url du projet Supabase
     /// </summary>
     public const string SupabaseUrl = "Supabase:Url";
+
+    /// <summary>
+    /// Clé de configuration de la clé publiable du projet Supabase
+    /// </summary>
+    public const string SupabasePublishableKey = "Supabase:PublishableKey";
 
     /// <summary>
     /// Nom du client http utilisé pour obtenir les clés publiques de Supabase
@@ -51,13 +57,41 @@ public static class SupabaseAuthenticationExtension
     }
 
     /// <summary>
+    /// Obtient la clé publiable du projet, qui sert à lire les paramètres publics de Supabase Auth
+    /// </summary>
+    /// <exception cref="InvalidOperationException">La clé est absente, ou c'est une clé secrète</exception>
+    public static string GetClePubliableSupabase(this IConfiguration config)
+    {
+        var cle = config[SupabasePublishableKey]?.Trim();
+
+        if (string.IsNullOrEmpty(cle))
+        {
+            throw new InvalidOperationException(
+                $"La clé '{SupabasePublishableKey}' est requise lorsque '{FournisseurAuthentificationExtension.AUTH_PROVIDER}' est à '{FournisseurAuthentificationExtension.Supabase}'.");
+        }
+
+        if (cle.StartsWith("sb_secret_", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException(
+                $"La clé '{SupabasePublishableKey}' contient une clé secrète. Utilisez la clé publiable (sb_publishable_...).");
+        }
+
+        return cle;
+    }
+
+    /// <summary>
     /// Ajoute la validation des jetons Supabase, signés avec les clés asymétriques du projet
     /// </summary>
     public static IServiceCollection AddSupabaseAuthentication(this IServiceCollection services, IConfiguration configuration)
     {
         var emetteur = configuration.GetEmetteurSupabase();
 
+        // Une clé manquante doit arrêter le démarrage, pas le premier rattachement.
+        configuration.GetClePubliableSupabase();
+
         services.AddHttpClient(JwksHttpClient);
+        services.AddHttpClient(VerificationCourrielSupabase.SettingsHttpClient, client => client.Timeout = TimeSpan.FromSeconds(10));
+        services.AddTransient<VerificationCourrielSupabase>();
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 .AddJwtBearer(options =>

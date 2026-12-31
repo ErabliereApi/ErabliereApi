@@ -10,6 +10,7 @@ booleans) read in `ErabliereApi/Startup.cs` and `ErabliereApi/Extensions/Service
 | `USE_AUTHENTICATION` | Turns auth on/off. Locally: `dotnet user-secrets set USE_AUTHENTICATION false`. |
 | `AUTH_PROVIDER` | `AzureAD` (default) or `Supabase`. Any other value stops the startup. See [Supabase Auth](#supabase-auth). |
 | `Supabase:Url` | Project URL, e.g. `https://<projet>.supabase.co` (`Supabase__Url` as an environment variable). Required with `AUTH_PROVIDER=Supabase`; `http` is accepted for loopback only. |
+| `Supabase:PublishableKey` | The project's publishable key (`sb_publishable_…`), safe to expose. Required with `AUTH_PROVIDER=Supabase`: it is only used to read the public settings of Supabase Auth. A secret key (`sb_secret_…`) stops the startup. |
 | `USE_SQL` | `false` runs fully in-memory — no persistence, handy for dev. |
 | `SQL_CONNEXION_STRING` | The connection string when `USE_SQL=true`. |
 | `SQL_USE_STARTUP_MIGRATION` | `true` applies migrations at API startup. |
@@ -24,7 +25,7 @@ booleans) read in `ErabliereApi/Startup.cs` and `ErabliereApi/Extensions/Service
 With `USE_AUTHENTICATION=true` and `AUTH_PROVIDER=Supabase`, the API validates Supabase access tokens
 (`Extensions/SupabaseAuthenticationExtension.cs`): issuer `<Supabase:Url>/auth/v1`, audience
 `authenticated`, public keys from `<Supabase:Url>/auth/v1/.well-known/jwks.json`. There is no secret to
-configure. The `AzureAD:*` and `OIDC_*` keys are not needed to authenticate; Microsoft Graph email
+configure, only the publishable key. The `AzureAD:*` and `OIDC_*` keys are not needed to authenticate; Microsoft Graph email
 still reads `AzureAD:*`.
 
 The Supabase project must be set up accordingly:
@@ -33,8 +34,11 @@ The Supabase project must be set up accordingly:
   HS256 secret, and every token is then rejected.
 - **"Confirm email" enabled.** The email is the identity: it gives access to the `Customer` that
   carries it. The token has no trustworthy claim saying the email was confirmed
-  (`user_metadata.email_verified` is user-editable), so the API cannot check it. With the setting off,
-  anyone can sign up with someone else's email and reach their érablières.
+  (`user_metadata.email_verified` is user-editable). With the setting off, anyone could sign up with
+  someone else's email and reach their érablières. Before linking an existing `Customer` for the first
+  time, the API therefore reads `mailer_autoconfirm` from `<Supabase:Url>/auth/v1/settings`: it answers
+  403 if emails are auto-confirmed, 503 if the setting cannot be read. This only sees the *current*
+  setting: accounts created while it was off stay confirmed, so delete them before turning it on.
 - **Roles in `app_metadata.roles`**, an array such as `["administrateur", "ErabliereAIUser"]`, written
   with the service role. `user_metadata` is never read for roles.
 

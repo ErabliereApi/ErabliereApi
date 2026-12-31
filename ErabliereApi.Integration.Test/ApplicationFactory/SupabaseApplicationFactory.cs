@@ -1,4 +1,5 @@
 using ErabliereApi.Extensions;
+using ErabliereApi.Services.Users;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,6 +30,8 @@ public class SupabaseApplicationFactory<TStartup> : ErabliereApiApplicationFacto
 
     public JwksHandler Jwks { get; }
 
+    public SettingsHandler Settings { get; } = new();
+
     public SupabaseApplicationFactory()
     {
         Jwks = new JwksHandler(_cle);
@@ -43,7 +46,8 @@ public class SupabaseApplicationFactory<TStartup> : ErabliereApiApplicationFacto
             { "USE_AUTHENTICATION", "true" },
             { "AUTH_PROVIDER", "Supabase" },
             // La barre oblique finale ne doit pas se retrouver dans l'émetteur
-            { "Supabase:Url", SupabaseUrl + "/" }
+            { "Supabase:Url", SupabaseUrl + "/" },
+            { "Supabase:PublishableKey", SettingsHandler.Cle }
         };
 
         builder.UseConfiguration(new ConfigurationBuilder().AddInMemoryCollection(config).Build())
@@ -53,6 +57,8 @@ public class SupabaseApplicationFactory<TStartup> : ErabliereApiApplicationFacto
         {
             services.AddHttpClient(SupabaseAuthenticationExtension.JwksHttpClient)
                     .ConfigurePrimaryHttpMessageHandler(() => Jwks);
+            services.AddHttpClient(VerificationCourrielSupabase.SettingsHttpClient)
+                    .ConfigurePrimaryHttpMessageHandler(() => Settings);
         });
     }
 
@@ -108,6 +114,31 @@ public class SupabaseApplicationFactory<TStartup> : ErabliereApiApplicationFacto
             Claims = claims,
             SigningCredentials = signature ?? new SigningCredentials(_cle, SecurityAlgorithms.EcdsaSha256)
         });
+    }
+
+    /// <summary>
+    /// Sert les paramètres publics de Supabase Auth. « Confirm email » est activé par défaut.
+    /// </summary>
+    public sealed class SettingsHandler : HttpMessageHandler
+    {
+        public const string Cle = "sb_publishable_test";
+        public const string ConfirmationExigee = """{"mailer_autoconfirm":false}""";
+
+        public string Reponse { get; set; } = ConfirmationExigee;
+
+        public HttpStatusCode Statut { get; set; } = HttpStatusCode.OK;
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var valide = request.RequestUri?.ToString() == Emetteur + "/settings" &&
+                         request.Headers.TryGetValues("apikey", out var cles) &&
+                         string.Join(",", cles) == Cle;
+
+            return Task.FromResult(new HttpResponseMessage(valide ? Statut : HttpStatusCode.Unauthorized)
+            {
+                Content = new StringContent(Reponse, Encoding.UTF8, "application/json")
+            });
+        }
     }
 
     /// <summary>

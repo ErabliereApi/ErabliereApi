@@ -50,6 +50,15 @@ public class AuthenticationExtensionTest
     }
 
     [Theory]
+    [InlineData(null)]
+    [InlineData(" ")]
+    [InlineData("sb_secret_abc")]
+    public void ClePubliableSupabase_AbsenteOuSecrete_LeveUneException(string? cle)
+    {
+        Assert.Throws<InvalidOperationException>(() => CreerConfig("Supabase:PublishableKey", cle).GetClePubliableSupabase());
+    }
+
+    [Theory]
     [InlineData(Emetteur, true)]
     [InlineData("https://autre.supabase.co/auth/v1", false)]
     [InlineData(null, false)]
