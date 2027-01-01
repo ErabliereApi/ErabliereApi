@@ -21,3 +21,26 @@ Client proxy pour l'api ErabliereAPI.
 var client = new ErabliereAPIProxy("https://localhost:5001", new HttpClient());
 var result = await client.ErablieresAllAsync(null, null, null, null, null, null);
 ```
+
+### Avec une clé d'API
+
+Pour un client machine (service, script, appareil). La clé agit au nom du client à qui elle appartient.
+
+```csharp
+services.AddErabliereAPIProxyAvecCleApi(o =>
+{
+    o.BaseUrl = configuration["ErabliereApi:BaseUrl"] ?? "";
+    o.Cle = configuration["ErabliereApi:ApiKey"] ?? "";
+}).AddHttpMessageHandler(() => new RetryPolicyHandler()); // optionnel
+```
+
+`IErabliereAPIProxy` s'injecte ensuite normalement. Pour un `HttpClient` déjà configuré, enregistrer `CleApiOptions` et ajouter seulement `CleApiHandler`.
+
+| Réponse | Signification |
+|---|---|
+| `401` | Clé inconnue, mal formée, révoquée ou supprimée, ou route réservée à un rôle |
+| `403` | Clé valide, mais hors de ses restrictions de route ou de verbe, ou sans droit sur l'érablière |
+
+### Avec Azure AD
+
+`AzureADClientCredentialsHandler` et `AzureADClientCreadentialsOptions` restent disponibles.

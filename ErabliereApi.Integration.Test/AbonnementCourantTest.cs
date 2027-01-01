@@ -150,6 +150,6 @@ public class AbonnementCourantTest : IClassFixture<StripeEnabledApplicationFacto
 
         using var response = await client.SendAsync(request);
 
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 }

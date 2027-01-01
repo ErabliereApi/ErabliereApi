@@ -1,3 +1,5 @@
+# usage: getweather.py <acuweather-api-key-file-path> <location> <api-domain> <capteur-id> [<authType>]
+# authType : AzureAD (par défaut) ou ApiKey
 from proxy.erabliere_api_proxy import ErabliereApiProxy
 import requests
 import os
@@ -30,7 +32,8 @@ data = response.json()
 # Send the temperature to ErabliereAPI using ErabliereApiProxy
 url = sys.argv[3]
 idCapteur = sys.argv[4]
-proxy = ErabliereApiProxy(url, "AzureAD")
+authType = sys.argv[5] if len(sys.argv) > 5 else "AzureAD"
+proxy = ErabliereApiProxy(url, authType)
 print("Sending temperature to ErabliereAPI")
 response = proxy.envoyer_donnee_capteur_v2(idCapteur, int(data[0]["Temperature"]["Metric"]["Value"]), data[0]["WeatherText"])
 

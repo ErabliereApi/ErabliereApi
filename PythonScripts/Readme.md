@@ -21,19 +21,51 @@ pip install -r requirements.txt
 
 ### Authentification
 
-Deux mode d'authentification sont supporté (Aucune authentification et AzureAD). La documentation suivante se concentrera sur l'installation des scripts avec AzureAD.
+Le mode d'authentification se choisit avec le paramètre `authType` des scripts :
 
-Les configurations d'authentification en mode 'client credentials' devront se trouvé dans
+| `authType` | Authentification |
+|---|---|
+| `ApiKey` | Clé d'API, dans l'en-tête `X-ErabliereApi-ApiKey`. À utiliser pour une nouvelle installation. |
+| `AzureAD` | Flux « client credentials » d'Entra ID. Toujours supporté, sera retiré avec Microsoft. |
+| `None` ou absent | Aucune authentification, sauf pour les scripts qui indiquent une autre valeur par défaut. |
+
+`extraireInfoHmi.py` et `nmap_scan.sh` utilisent toujours une clé d'API.
+
+La configuration se trouve dans un fichier par API, où `<hôte>` est le domaine de l'API avec son port s'il y en a un, par exemple `erabliereapi.freddycoder.com`.
 
 Linux
 ```
-/home/ubuntu/.erabliereapi/auth.config
+/home/<utilisateur>/.erabliereapi/auth.<hôte>.config
 ```
 
 Windows
 ```
-E:\config\python\aad-client-credentials.json
+E:\config\python\aad-client-credentials.<hôte>.json
 ```
+
+#### Clé d'API
+
+Un administrateur crée la clé dans la section d'administration de l'application. Elle est affichée une seule fois et agit au nom du client à qui elle appartient : il lui faut un accès à l'érablière visée.
+
+```json
+[
+    {
+        "ApiKey": "<clé>"
+    }
+]
+```
+
+Sous Linux, limiter la lecture du fichier à son propriétaire :
+
+```bash
+chmod 600 ~/.erabliereapi/auth.<hôte>.config
+```
+
+Pour passer d'AzureAD à une clé d'API, ajouter `"ApiKey"` à l'objet déjà présent dans le fichier, puis changer `AzureAD` pour `ApiKey` dans la commande ou le crontab. Les deux modes peuvent partager le même fichier, ce qui permet de revenir en arrière.
+
+L'API répond `401` si la clé est inconnue ou révoquée, et `403` si elle n'a pas le droit de faire la requête.
+
+#### AzureAD
 
 Le json de configuration devra ressembler à ceci:
 
@@ -64,12 +96,20 @@ python3 /home/ubuntu/erabliereapi/PythonScripts/extraireInfoHmi.py http:/<ip-add
 ## getwather.py
 
 ```
-python3 getweather.py <acuweather-api-key-file-path> <location> <api-domain> <capteur-guid-id>
+python3 getweather.py <acuweather-api-key-file-path> <location> <api-domain> <capteur-guid-id> [<authType>]
 ```
 ex:
 ```
-python3 getweather.py /home/ubuntu/.erabliereapi/acuweather.key 1365711 https://erabliereapi.freddycoder.com 00000000-0000-0000-0000-000000000000
+python3 getweather.py /home/ubuntu/.erabliereapi/acuweather.key 1365711 https://erabliereapi.freddycoder.com 00000000-0000-0000-0000-000000000000 ApiKey
 ```
+`authType` vaut `AzureAD` s'il est absent.
+
+## dl06_modbus_client.py
+
+```
+python3 dl06_modbus_client.py [<authType>]
+```
+`authType` vaut `AzureAD` s'il est absent.
 
 ## image2textapi.py
 
@@ -80,11 +120,11 @@ docker run -d -p 39000:5000 erabliereapi/extraireinfohmi:latest flask run --host
 ## monitorRaspberry.py
 
 ```
-python3 monitorRaspberry.py https://erabliereapi.freddycoder.com AzureAD <capteur-id>
+python3 monitorRaspberry.py https://erabliereapi.freddycoder.com ApiKey <capteur-id>
 ```
 ou en utilisant un environnement virtuel
 ```
-./my-venv/bin/python3 monitorRaspberry.py https://erabliereapi.freddycoder.com AzureAD <capteur-id>
+./my-venv/bin/python3 monitorRaspberry.py https://erabliereapi.freddycoder.com ApiKey <capteur-id>
 ```
 
 > Afin de récupérer l'id du capteur, il est possible de le récupérer dans la page capteur de l'api. Utiliser le bouton dans la colonne 'id' pour copier l'id du capteur.
@@ -116,12 +156,12 @@ python3 monitorUps.py ups@localhost
 ```
 Avec envoi des données, le dernier capteur (autonomie) est optionnel
 ```
-python3 monitorUps.py ups@localhost https://erabliereapi.freddycoder.com AzureAD <capteur-charge-id> <capteur-alimentation-id> <capteur-autonomie-id>
+python3 monitorUps.py ups@localhost https://erabliereapi.freddycoder.com ApiKey <capteur-charge-id> <capteur-alimentation-id> <capteur-autonomie-id>
 ```
 
 Crontab, à chaque minute
 ```bash
-* * * * * cd $EAPIPATH && ./my-venv/bin/python3 monitorUps.py ups@localhost https://erabliereapi.freddycoder.com AzureAD <capteur-charge-id> <capteur-alimentation-id>
+* * * * * cd $EAPIPATH && ./my-venv/bin/python3 monitorUps.py ups@localhost https://erabliereapi.freddycoder.com ApiKey <capteur-charge-id> <capteur-alimentation-id>
 ```
 
 ## monitorUpsV2.py
@@ -142,7 +182,7 @@ Pour une configuration manuelle :
 {
     "ups": "ups@localhost",
     "url": "https://erabliereapi.freddycoder.com",
-    "authType": "AzureAD",
+    "authType": "ApiKey",
     "capteurCharge": "<capteur-charge-id>",
     "capteurAlimentation": "<capteur-alimentation-id>",
     "capteurAutonomie": "<capteur-autonomie-id>"

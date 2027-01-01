@@ -148,7 +148,7 @@ public class KitPanneTest : IClassFixture<StripeEnabledApplicationFactory<Startu
         (await client.SendAsync(suppression)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
         var envoi = await EnvoyerAsync(client, CleDuKit(configuration), $"/Capteurs/{idCharge}/DonneesCapteurV2", new PostDonneeCapteurV2 { IdCapteur = idCharge, V = 87 });
-        envoi.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        envoi.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
 
         using var liste = new HttpRequestMessage(HttpMethod.Get, $"/Erablieres/{idErabliere}/Kits");
         liste.Headers.Add(EnteteCle, cleClient);
