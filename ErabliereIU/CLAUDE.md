@@ -23,7 +23,7 @@ There is **no unit-test runner** (no Karma/Jasmine test target). All automated t
 
 ## Runtime configuration (important)
 
-Config is **loaded at runtime**, not baked in at build time. On startup, `provideAppInitializer` calls `EnvironmentService.loadConfig()`, which `fetch`es `/assets/config/oauth-oidc.json` and populates `apiUrl`, `clientId`, `tenantId`, `scopes`, `authEnable`, etc. See `src/assets/config/oauth-oidc*.json` for example shapes (Azure AD, IdentityServer, no-auth, docker). To change the target API or auth in a given environment, edit that JSON — no rebuild needed.
+Config is **loaded at runtime**, not baked in at build time. On startup, `provideAppInitializer` calls `EnvironmentService.loadConfig()`, which `fetch`es `/assets/config/oauth-oidc.json` and populates `apiUrl`, `clientId`, `tenantId`, `scopes`, `authEnable`, `authProvider`, etc. See `src/assets/config/oauth-oidc*.json` for example shapes (Azure AD, Supabase, IdentityServer, no-auth, docker). To change the target API or auth in a given environment, edit that JSON — no rebuild needed.
 
 ## Architecture
 
@@ -31,11 +31,27 @@ Config is **loaded at runtime**, not baked in at build time. On startup, `provid
 
 Auth is abstracted behind `IAuthorisationSerivce` and resolved at runtime by `AuthorisationFactoryService` (`src/core/authorisation/`):
 - `authEnable: false` → `AuthorisationBypassService` (no auth, for local/dev).
+- `authEnable: true` + `authProvider: "supabase"` → `SupabaseAuthorisationService` (see below).
 - `authEnable: true` + a `tenantId` → `AzureADAuthorisationService` backed by MSAL (`@azure/msal-angular` / Entra ID).
 
-MSAL is wired in `src/app/app.config.ts` (`MSALInstanceFactory`, `MSALInterceptorConfigFactory`) using the runtime `EnvironmentService`. Never call MSAL directly from features — go through `AuthorisationFactoryService.getAuthorisationService()`. Route guards (`src/app/guard/`) do the same: `AdminGuard` checks the `administrateur` role, `AuthenticatedUserGard` checks login.
+MSAL is wired in `src/app/app.config.ts` (`MSALInstanceFactory`, `MSALInterceptorConfigFactory`) using the runtime `EnvironmentService`. With Supabase, MSAL is never initialised and `MSALInstanceFactory` throws: a component that injects `MsalService` in its constructor breaks that mode. Never call MSAL directly from features — go through `AuthorisationFactoryService.getAuthorisationService()`. Route guards (`src/app/guard/`) do the same: `AdminGuard` checks the `administrateur` role, `AuthenticatedUserGard` checks login.
 
-Since Angular 22, components whose data loads are triggered by MSAL events/subscriptions (outside Angular's notification zone) must set `ChangeDetectionStrategy.Eager`, otherwise the view silently never updates after data arrives.
+#### Supabase
+
+| Property | Value |
+|---|---|
+| `authProvider` | `supabase` |
+| `supabaseUrl` | `https://<projet>.supabase.co`, the same as the API's `Supabase:Url` |
+| `supabaseAnonKey` | The publishable key (`sb_publishable_…`) or the legacy `anon` key. Safe to expose; never a secret key. |
+| `supabaseGoogleEnable` | `true` shows the Google button. The provider must be enabled in Supabase too. |
+
+`login()` navigates to `/connexion` (`connexion/connexion.component`), which sends a magic link. The link, and Google, come back to `/signin-callback`, where `completeLogin()` accepts `?code=` (PKCE) or `?token_hash=&type=`. A `token_hash` link that this browser did not request needs a click to confirm (`lienAConfirmer()`), and one that belongs to another email than the one requested is refused: redeeming it silently would let an attacker sign a victim into the attacker's account. Roles are read from `app_metadata.roles` of the access token, never `user_metadata`, and only drive the display: the API decides. `@supabase/supabase-js` is imported dynamically so Azure AD deployments don't download it: import only **types** from it statically. The settings needed in the Supabase project are in [`.claude/_shared/configuration.md`](../.claude/_shared/configuration.md#supabase-auth).
+
+`cy.login()` signs in with the `supabaseEmail` / `supabasePassword` Cypress env values (`CYPRESS_supabaseEmail`, … or the git-ignored `cypress.env.json`), a test account with a password in a test project.
+
+#### Change detection
+
+Since Angular 22, components whose data loads are triggered by authentication events/subscriptions (MSAL or Supabase, outside Angular's notification zone) must set `ChangeDetectionStrategy.Eager`, otherwise the view silently never updates after data arrives.
 
 ### Central data access: `ErabliereApi` service
 

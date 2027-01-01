@@ -1,4 +1,5 @@
 import {
+    ChangeDetectionStrategy,
     Component,
     EventEmitter,
     OnInit,
@@ -10,6 +11,7 @@ import {AuthorisationFactoryService} from "../authorisation-factory-service";
 @Component({
     selector: 'connection-button',
     imports: [],
+    changeDetection: ChangeDetectionStrategy.Eager,
     templateUrl: './connection-button.component.html'
 })
 export class ConnectionButtonComponent implements OnInit {

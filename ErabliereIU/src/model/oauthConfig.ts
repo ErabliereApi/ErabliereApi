@@ -6,4 +6,8 @@ export class OAuthConfig {
     scopes?: string
     appRoot?: string
     authEnable?: boolean
+    authProvider?: string
+    supabaseUrl?: string
+    supabaseAnonKey?: string
+    supabaseGoogleEnable?: boolean
 }

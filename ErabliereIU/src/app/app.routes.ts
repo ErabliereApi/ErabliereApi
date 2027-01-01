@@ -3,6 +3,9 @@ import { AlerteComponent } from 'src/app/client-view/alerte/alerte.component';
 import { AproposComponent } from 'src/app/client-view/apropos/apropos.component';
 import { SigninRedirectCallbackComponent } from 'src/core/authorisation/signin-redirect/signin-redirect-callback.component';
 import { SignoutRedirectCallbackComponent } from 'src/core/authorisation/signout-redirect/signout-redirect-callback.component';
+import { ConnexionComponent } from 'src/core/authorisation/connexion/connexion.component';
+import { inject } from '@angular/core';
+import { EnvironmentService } from 'src/environments/environment.service';
 import { DocumentationComponent } from 'src/app/client-view/documentation/documentation.component';
 import { ErabliereComponent } from 'src/app/client-view/erablieres/erabliere.component';
 import { NotesComponent } from 'src/app/client-view/notes/notes.component';
@@ -32,7 +35,13 @@ import { AdminConnectedPlatformComponent } from './admin-view/admin-conected-pla
 import { AiImagesComponent } from './ai-view/ai-images/ai-images.component';
 import { AdminChirpstackSrvConfigComponent } from './admin-view/admin-chirpstacksrvconfig/admin-chirpstacksrvconfig';
 
+const modeSupabase = () => inject(EnvironmentService).isSupabase;
+
 export const routes: Routes = [
+    // Avant la route '' : son enfant '**' intercepte tout ce qui est déclaré après elle.
+    // Réservées à Supabase, car le retour de MSAL compte sur l'affichage de la route ''.
+    { path: 'connexion', title: 'ÉrablièreIU - Connexion', canMatch: [modeSupabase], component: ConnexionComponent },
+    { path: 'signin-callback', title: 'ÉrablièreIU - Connexion', canMatch: [modeSupabase], component: SigninRedirectCallbackComponent },
     {
         path: 'termesandcondition',
         component: ClientViewComponent,
