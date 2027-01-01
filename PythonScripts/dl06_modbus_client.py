@@ -63,11 +63,15 @@ class Koyo:
 import sys
 from proxy.erabliere_api_proxy import ErabliereApiProxy
 
+# usage: dl06_modbus_client.py [<authType>]
+# authType : AzureAD (par défaut) ou ApiKey
 if __name__ == '__main__':
+    authType = sys.argv[1] if len(sys.argv) > 1 else "AzureAD"
+
     dl_06 = Koyo('192.168.0.155')  # ip address goes here
     print("OS Vesion", dl_06.os_version, "Boot Version", dl_06.boot_version)
 
-    proxy = ErabliereApiProxy("https://erabliereapi.freddycoder.com", "AzureAD")
+    proxy = ErabliereApiProxy("https://erabliereapi.freddycoder.com", authType)
 
     for i in range(3990,4100):
         r = dl_06.read_register(i)

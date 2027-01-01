@@ -2,13 +2,12 @@ import json
 import requests
 import os
 from urllib.parse import urlparse
-from auth.getAccessTokenAAD import AzureADAccessTokenProvider
 
 class ErabliereApiProxy:
   def __init__(self, base_url, auth_provider = None, veryfy_ssl = True):
     self.base_url = base_url
     self.auth_provider = auth_provider
-    self.aad_token_provider = AzureADAccessTokenProvider()
+    self.aad_token_provider = None
     self.auth_config = None
     self.verify_ssl = veryfy_ssl
     self.host = urlparse(base_url).netloc
@@ -70,19 +69,29 @@ class ErabliereApiProxy:
       return None
     if (self.auth_provider == "ApiKey"):
       self.init_auth_config()
-      return self.auth_config["ApiKey"]
+      api_key = str(self.auth_config.get("ApiKey") or "").strip()
+      if api_key == "":
+        raise ValueError("La propriété 'ApiKey' est absente ou vide dans le fichier " + self.get_auth_config_path())
+      return api_key
     if (self.auth_provider == "AzureAD"):
       if self.auth_config == None:
         self.init_auth_config();
+      if self.aad_token_provider == None:
+        # importé au besoin, azure-identity n'est pas requis avec une clé d'api
+        from auth.getAccessTokenAAD import AzureADAccessTokenProvider
+        self.aad_token_provider = AzureADAccessTokenProvider()
       token = self.aad_token_provider.getAccessToken(self.auth_config)
       return token
 
     raise NameError("The name of the auth_provider is invalid. Must be None, 'Identity' or 'ApiKey' or 'AzureAD'. The value was " + str(self.auth_provider) + ".")
 
-  def init_auth_config(self):
-    auth_path = f"/home/{os.environ['USER']}/.erabliereapi/auth.{self.host}.config"
+  def get_auth_config_path(self):
     if (os.name == "nt"):
-      auth_path = f"E:\\config\\python\\aad-client-credentials.{self.host}.json"
+      return f"E:\\config\\python\\aad-client-credentials.{self.host}.json"
+    return f"/home/{os.environ['USER']}/.erabliereapi/auth.{self.host}.config"
+
+  def init_auth_config(self):
+    auth_path = self.get_auth_config_path()
     print("Open config from file", auth_path)
     auth_config = open(auth_path,)
     self.auth_config = json.load(auth_config)[0]
