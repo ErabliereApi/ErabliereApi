@@ -15,18 +15,6 @@ namespace ErabliereApi.Test.Extension;
 public class WeatherForecastModelMappingExtensionTest
 {
     [Theory]
-    [InlineData("sam., 18 avr.", "ddd, d MMM")]
-    [InlineData("lun., 1 juin", "ddd, d MMM")]
-    public void DateFormatExploration(string date, string format)
-    {
-        var culture = new CultureInfo("fr-CA");
-
-        var d = DateTime.ParseExact(date, format, culture, DateTimeStyles.AssumeLocal);
-
-        Console.WriteLine(d.ToString(format));
-    }
-
-    [Theory]
     // Format exact retourné par l'API du gouvernement du Canada : aucun point après
     // l'abréviation, contrairement aux abréviations de la culture fr-CA.
     [InlineData("jeu, 1 janv", 1, 1)]
