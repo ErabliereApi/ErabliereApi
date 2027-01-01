@@ -26,6 +26,8 @@ public class ApiKeyMiddleware : IMiddleware
     {
         bool authorizeRequest = true;
         string reason = "Something is wrong with the token";
+        // 401 : la clé n'identifie personne. 403 : la clé est valide, mais pas pour cette requête.
+        var statusCode = HttpStatusCode.Unauthorized;
 
         if (context.Request.Headers.TryGetValue(XApiKeyHeader, out var apiKey))
         {
@@ -71,6 +73,7 @@ public class ApiKeyMiddleware : IMiddleware
                     // plus loin par [Authorize] : sur une action [AllowAnonymous], ou quand
                     // l'authentification est désactivée, elle agirait sinon au nom de son client.
                     authorizeRequest = false;
+                    statusCode = HttpStatusCode.Forbidden;
                     reason = "The api key is not authorized for this route or verb";
                 }
             }
@@ -86,7 +89,11 @@ public class ApiKeyMiddleware : IMiddleware
         }
         else
         {
-            context.Response.StatusCode = (int)HttpStatusCode.Forbidden;
+            context.Response.StatusCode = (int)statusCode;
+            if (statusCode == HttpStatusCode.Unauthorized)
+            {
+                context.Response.Headers.WWWAuthenticate = $"ApiKey header=\"{XApiKeyHeader}\"";
+            }
             context.Response.Headers.Append("X-ErabliereApi-ApiKey-Reason", reason);
         }
     }

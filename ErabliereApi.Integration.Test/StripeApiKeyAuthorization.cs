@@ -48,7 +48,7 @@ public class StripeApiKeyAuthorization : IClassFixture<StripeEnabledApplicationF
     }    
 
     [Fact]
-    public async Task DeletedApiKey_Get403()
+    public async Task DeletedApiKey_Get401()
     {
         var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
         {
@@ -83,11 +83,11 @@ public class StripeApiKeyAuthorization : IClassFixture<StripeEnabledApplicationF
 
         var response = await client.PostAsync("/Erablieres", content);
 
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public async Task RevokedApiKey_Get403()
+    public async Task RevokedApiKey_Get401()
     {
         var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
         {
@@ -122,11 +122,11 @@ public class StripeApiKeyAuthorization : IClassFixture<StripeEnabledApplicationF
 
         var response = await client.PostAsync("/Erablieres", content);
 
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public async Task SendRandomApiKey_Get403()
+    public async Task SendRandomApiKey_Get401()
     {
         var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
         {
@@ -144,6 +144,6 @@ public class StripeApiKeyAuthorization : IClassFixture<StripeEnabledApplicationF
 
         var response = await client.PostAsync("/Erablieres", content);
 
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 }
