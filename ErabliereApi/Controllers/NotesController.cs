@@ -448,6 +448,7 @@ public class NotesController : ControllerBase
     /// </summary>
     [ProducesResponseType(200, Type = typeof(Rappel))]
     [HttpPut("{IdNote}/RappelProchainePeriode")]
+    [ValiderOwnership("id")]
     public async Task<IActionResult> RappelProchainePeriode(Guid id, Guid idNote, CancellationToken token)
     {
         var rappel = await _depot.Rappels
