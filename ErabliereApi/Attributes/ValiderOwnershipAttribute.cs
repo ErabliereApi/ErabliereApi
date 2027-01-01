@@ -131,13 +131,13 @@ public class ValiderOwnershipAttribute : ActionFilterAttribute
         }
         else
         {
-            allowAccess = CheckAllowAccessOnHttpVerb(context, allowAccess, erabliere, customer);
+            allowAccess = CheckAllowAccessOnHttpVerb(context, erabliere, customer);
         }
 
         return allowAccess;
     }
 
-    private bool CheckAllowAccessOnHttpVerb(ActionExecutingContext context, bool allowAccess, Erabliere erabliere, Donnees.Action.NonHttp.CustomerOwnershipAccess customer)
+    private bool CheckAllowAccessOnHttpVerb(ActionExecutingContext context, Erabliere erabliere, Donnees.Action.NonHttp.CustomerOwnershipAccess customer)
     {
         var type = context.HttpContext.Request.Method switch
         {
@@ -149,17 +149,8 @@ public class ValiderOwnershipAttribute : ActionFilterAttribute
             _ => throw new InvalidOperationException($"Ownership not implement for HTTP Verb {context.HttpContext.Request.Method}"),
         };
 
-        for (int i = 0; i < customer.CustomerErablieres.Count && allowAccess; i++)
-        {
-            if (customer.CustomerErablieres[i].IdErabliere != erabliere.Id)
-            {
-                continue;
-            }
-
-            var access = customer.CustomerErablieres[i].Access;
-
-            allowAccess = (access & type) > 0;
-        }
+        // Refusé par défaut : seul un accès à cette érablière précise, avec le droit du verbe, autorise.
+        var allowAccess = customer.CustomerErablieres.Any(ce => ce.IdErabliere == erabliere.Id && (ce.Access & type) > 0);
 
         if (!allowAccess)
         {

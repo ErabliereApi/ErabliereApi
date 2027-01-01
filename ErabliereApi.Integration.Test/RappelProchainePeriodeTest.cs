@@ -42,6 +42,10 @@ public class RappelProchainePeriodeTest(SupabaseApplicationFactory<Startup> fact
                 AcceptTermsAt = DateTimeOffset.Now
             });
             depot.Erabliere.Add(new Erabliere { Id = idErabliere, Nom = $"Érablière {idErabliere}" });
+            // Tous les droits sur une autre érablière, qui ne doivent rien donner sur celle-ci
+            var autreErabliere = new Erabliere { Id = Guid.NewGuid(), Nom = $"Autre {idErabliere}" };
+            depot.Erabliere.Add(autreErabliere);
+            depot.CustomerErablieres.Add(new CustomerErabliere { IdCustomer = idCustomer, IdErabliere = autreErabliere.Id, Access = 15 });
             if (acces != null)
             {
                 depot.CustomerErablieres.Add(new CustomerErabliere { IdCustomer = idCustomer, IdErabliere = idErabliere, Access = acces.Value });
@@ -58,6 +62,12 @@ public class RappelProchainePeriodeTest(SupabaseApplicationFactory<Startup> fact
         using var response = await factory.CreateClient().SendAsync(request);
 
         Assert.Equal(attendu, response.StatusCode);
+
+        using var lecture = new HttpRequestMessage(HttpMethod.Get, $"/Erablieres/{idErabliere}/Notes");
+        lecture.Headers.Authorization = request.Headers.Authorization;
+        using var reponseLecture = await factory.CreateClient().SendAsync(lecture);
+
+        Assert.Equal(acces == Lecture ? HttpStatusCode.OK : HttpStatusCode.Forbidden, reponseLecture.StatusCode);
 
         using var verification = factory.Services.CreateScope();
         var rappel = await verification.ServiceProvider.GetRequiredService<ErabliereDbContext>().Rappels.AsNoTracking().SingleAsync(r => r.NoteId == idNote);

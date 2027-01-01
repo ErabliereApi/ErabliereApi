@@ -125,13 +125,13 @@ public class UserService : IUserService
         var query = _context.Customers.AsNoTracking()
                                       .Where(c => c.UniqueName == uniqueName)
 #nullable disable
-                                      .Include(c => c.CustomerErablieres.Where(ce => ce.IdErabliere == idErabliere))
                                       .Select(c => new CustomerOwnershipAccess
                                       {
                                           Id = c.Id,
                                           UniqueName = c.UniqueName,
                                           CustomerErablieres = c.CustomerErablieres
 #nullable enable
+                                              .Where(ce => ce.IdErabliere == idErabliere)
                                               .Select(ce => new CustomerErabliereOwnershipAccess
                                               {
                                                   IdCustomer = ce.IdCustomer,
